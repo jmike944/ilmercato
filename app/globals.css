@@ -1,26 +1,207 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
+
+/*
+  Il Mercato · sistema visual de la demo
+  - Talavera: azul de cerámica poblana y mayólica italiana. Solo para decisiones y foco.
+  - Albahaca / azafrán / chile: estados (bien, revisar, alerta).
+  - Cada restaurante tiene su color de identidad (ver lib/data/grupo.ts).
+  - Sin sombras: la jerarquía la dan bordes, radios y tipografía.
+*/
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-geist);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-bricolage);
+  --font-heading: var(--font-bricolage);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-tile: var(--tile);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-talavera: var(--talavera);
+  --color-talavera-soft: var(--talavera-soft);
+  --color-talavera-ink: var(--talavera-ink);
+  --color-albahaca: var(--albahaca);
+  --color-albahaca-soft: var(--albahaca-soft);
+  --color-azafran: var(--azafran);
+  --color-azafran-ink: var(--azafran-ink);
+  --color-azafran-soft: var(--azafran-soft);
+  --color-chile: var(--chile);
+  --color-chile-soft: var(--chile-soft);
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
+  --radius-4xl: 24px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  --radius: 10px;
+
+  --background: #ffffff;
+  --foreground: #15171c;
+  --card: #ffffff;
+  --card-foreground: #15171c;
+  --popover: #ffffff;
+  --popover-foreground: #15171c;
+  --primary: #15171c;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f1ee;
+  --secondary-foreground: #15171c;
+  --muted: #f1f1ee;
+  --muted-foreground: #6b6e76;
+  --accent: #f1f1ee;
+  --accent-foreground: #15171c;
+  --destructive: #c8401a;
+  --border: #e6e6e1;
+  --input: #e2e2dc;
+  --ring: #1f45a8;
+
+  --tile: #fafaf8;
+  --sidebar: #f6f6f3;
+  --sidebar-foreground: #15171c;
+  --sidebar-border: #e6e6e1;
+  --sidebar-accent: #ecece8;
+  --sidebar-accent-foreground: #15171c;
+  --sidebar-primary: #15171c;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-ring: #1f45a8;
+
+  --talavera: #1f45a8;
+  --talavera-ink: #1f45a8;
+  --talavera-soft: #eaf0fc;
+  --albahaca: #2e7d4f;
+  --albahaca-soft: #e6f3eb;
+  --azafran: #d9a21b;
+  --azafran-ink: #8a6407;
+  --azafran-soft: #fbf3dc;
+  --chile: #d2491f;
+  --chile-soft: #fcebe4;
+}
+
+.dark {
+  --background: #0d0e11;
+  --foreground: #f2f2ef;
+  --card: #15171b;
+  --card-foreground: #f2f2ef;
+  --popover: #1a1c21;
+  --popover-foreground: #f2f2ef;
+  --primary: #f2f2ef;
+  --primary-foreground: #15171c;
+  --secondary: #202228;
+  --secondary-foreground: #f2f2ef;
+  --muted: #202228;
+  --muted-foreground: #8e9099;
+  --accent: #202228;
+  --accent-foreground: #f2f2ef;
+  --destructive: #f0784f;
+  --border: #25272d;
+  --input: #2c2f36;
+  --ring: #7c9bf2;
+
+  --tile: #1b1d22;
+  --sidebar: #121317;
+  --sidebar-foreground: #f2f2ef;
+  --sidebar-border: #23252b;
+  --sidebar-accent: #1f2126;
+  --sidebar-accent-foreground: #f2f2ef;
+  --sidebar-primary: #f2f2ef;
+  --sidebar-primary-foreground: #15171c;
+  --sidebar-ring: #7c9bf2;
+
+  --talavera: #5b82ee;
+  --talavera-ink: #9db5f6;
+  --talavera-soft: rgba(91, 130, 238, 0.14);
+  --albahaca: #4fb97c;
+  --albahaca-soft: rgba(79, 185, 124, 0.14);
+  --azafran: #e4b23a;
+  --azafran-ink: #ecc463;
+  --azafran-soft: rgba(228, 178, 58, 0.14);
+  --chile: #f0784f;
+  --chile-soft: rgba(240, 120, 79, 0.15);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    font-feature-settings: "ss01";
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  /* Cifras y títulos grandes: Bricolage ligera, un poco condensada. */
+  .display {
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-variation-settings:
+      "wdth" 88,
+      "opsz" 72;
+    letter-spacing: -0.02em;
+  }
+  ::selection {
+    background: var(--talavera-soft);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Patrón rayado para rangos de referencia en gráficas */
+.hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--foreground) 9%, transparent) 0 1px,
+    transparent 1px 7px
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
 }

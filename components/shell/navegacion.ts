@@ -1,0 +1,74 @@
+import type { Rol } from "@/lib/data/grupo";
+import {
+  CalendarHeart,
+  CalendarRange,
+  FileText,
+  LayoutDashboard,
+  Megaphone,
+  Users,
+  Wallet,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
+
+export interface ItemNav {
+  href: string;
+  nombre: string;
+  icono: LucideIcon;
+  roles: Rol[];
+}
+
+export const NAV: ItemNav[] = [
+  {
+    href: "/hoy",
+    nombre: "Clientes de hoy",
+    icono: CalendarHeart,
+    roles: ["direccion", "hostess", "marketing"],
+  },
+  {
+    href: "/clientes",
+    nombre: "Clientes",
+    icono: Users,
+    roles: ["direccion", "hostess", "eventos", "marketing"],
+  },
+  {
+    href: "/cotizaciones",
+    nombre: "Cotizaciones",
+    icono: FileText,
+    roles: ["direccion", "eventos"],
+  },
+  {
+    href: "/eventos",
+    nombre: "Eventos",
+    icono: CalendarRange,
+    roles: ["direccion", "eventos", "almacen"],
+  },
+  {
+    href: "/campanas",
+    nombre: "Campañas",
+    icono: Megaphone,
+    roles: ["direccion", "marketing"],
+  },
+  {
+    href: "/presupuestos",
+    nombre: "Presupuestos",
+    icono: Wallet,
+    roles: ["direccion", "almacen"],
+  },
+  {
+    href: "/mantenimiento",
+    nombre: "Mantenimiento",
+    icono: Wrench,
+    roles: ["direccion", "almacen", "mantenimiento"],
+  },
+  {
+    href: "/tableros",
+    nombre: "Tableros",
+    icono: LayoutDashboard,
+    roles: ["direccion", "marketing"],
+  },
+];
+
+export function inicioDeRol(rol: Rol) {
+  return NAV.find((n) => n.roles.includes(rol))?.href ?? "/hoy";
+}
