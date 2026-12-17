@@ -144,7 +144,7 @@ export function ClientesVista({ params }: { params: ParamsClientes }) {
       ],
       ...elegidos.map((r) => [
         r.cliente.nombre,
-        telefono(r.cliente.telefono),
+        r.cliente.telefono ? telefono(r.cliente.telefono) : "",
         r.cliente.correo ?? "",
         ESTADO_CLIENTE[r.estado],
         String(r.numVisitas),

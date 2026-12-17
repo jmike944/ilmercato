@@ -2,13 +2,20 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Minus, Plus } from "lucide-react";
+import { Minus, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDemo } from "@/lib/store";
 import { nombreUnidad, type UnidadId } from "@/lib/data/grupo";
 import type { Ocasion } from "@/lib/data/tipos";
 import { ESTADO_CLIENTE, primerNombre } from "@/lib/selectores";
-import { faltan, hace, hora, mesLargo, plural } from "@/lib/formato";
+import {
+  faltan,
+  hace,
+  hora,
+  mesLargo,
+  plural,
+  telefono as conEspacios,
+} from "@/lib/formato";
 import { Avatar, Nota, Pill } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,9 +33,18 @@ import { OCASIONES } from "@/components/hoy/registrar-cliente";
 const DIAS = Array.from({ length: 31 }, (_, i) => i + 1);
 const MESES = Array.from({ length: 12 }, (_, i) => i);
 
+/** "Mónica" y "monica" deben coincidir al buscar por nombre. */
+const plano = (t: string) =>
+  t
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+
 /**
  * La hostess recibe en la entrada a quien llega sin reservación: con el
- * teléfono se ve si ya es cliente; si no, se le da de alta ahí mismo.
+ * nombre, el teléfono o los dos se ve si ya es cliente; si no, se le da de
+ * alta ahí mismo.
  */
 export function RecibirCliente({
   abierto,
@@ -53,13 +69,28 @@ export function RecibirCliente({
   const [dia, setDia] = useState("");
   const [mes, setMes] = useState("");
   const [acepta, setAcepta] = useState(true);
+  const [elegidoId, setElegidoId] = useState<string | null>(null);
 
   const digitos = telefono.replace(/\D/g, "");
   const completo = digitos.length === 10;
+  // Teléfono a medias: no se puede registrar hasta completarlo o borrarlo.
+  const aMedias = digitos.length > 0 && !completo;
   // Se busca en todo el grupo: puede ser cliente de otro restaurante.
-  const existente = completo
+  const porTelefono = completo
     ? todo.clientes.find((c) => c.telefono === digitos)
     : undefined;
+  const elegido = elegidoId
+    ? todo.clientes.find((c) => c.id === elegidoId)
+    : undefined;
+  const existente = porTelefono ?? elegido;
+  // Sin teléfono, quien ya es cliente se encuentra por su nombre.
+  const buscado = plano(nombre);
+  const sugeridos =
+    !existente && buscado.length >= 3
+      ? todo.clientes
+          .filter((c) => plano(c.nombre).includes(buscado))
+          .slice(0, 3)
+      : [];
   const r = existente ? resumenes.get(existente.id) : undefined;
   const reserva = existente
     ? todo.reservas.find(
@@ -70,11 +101,16 @@ export function RecibirCliente({
       )
     : undefined;
   const sinPermiso = existente && !existente.consentimiento.whatsapp;
-  const listo = completo && (!!existente || nombre.trim().length > 2);
+  // Con el nombre, el teléfono o los dos basta.
+  const conTelefono = completo || !!existente?.telefono;
+  const listo =
+    !aMedias && (!!existente || completo || nombre.trim().length > 2);
+  const datosListos = !!existente || completo || nombre.trim().length > 2;
 
   const cerrar = () => {
     setTelefono("");
     setNombre("");
+    setElegidoId(null);
     setPersonas(2);
     setOcasion("ninguna");
     setDia("");
@@ -96,6 +132,7 @@ export function RecibirCliente({
     const c = registrarCliente({
       unidad,
       via: "recepcion",
+      clienteId: existente?.id,
       nombre: existente?.nombre ?? nombre,
       telefono: digitos,
       personas,
@@ -110,7 +147,9 @@ export function RecibirCliente({
     toast.success(`Llegada de ${primerNombre(c.nombre)} registrada`, {
       description: r
         ? `Mesa para ${personas}. Es su visita número ${r.numVisitas + 1}; ya está en su perfil.`
-        : `Mesa para ${personas}. Ya tiene perfil propio y aparece en Clientes de hoy.`,
+        : c.telefono
+          ? `Mesa para ${personas}. Ya tiene perfil propio y aparece en Clientes de hoy.`
+          : `Mesa para ${personas}. Su teléfono se puede agregar después en su perfil.`,
     });
     cerrar();
   };
@@ -121,23 +160,92 @@ export function RecibirCliente({
         <DialogHeader>
           <DialogTitle>Recibir cliente sin reservación</DialogTitle>
           <DialogDescription>
-            {nombreUnidad(unidad)}. Empieza por el teléfono: si ya es cliente,
-            aparece solo.
+            {nombreUnidad(unidad)}. Con el nombre, el teléfono o los dos: si ya
+            es cliente, aparece solo.
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-4">
-          <label className="flex flex-col gap-1.5 text-[13px]">
-            Teléfono (WhatsApp)
-            <input
-              value={telefono}
-              onChange={(e) => setTelefono(e.target.value)}
-              inputMode="tel"
-              autoComplete="off"
-              placeholder="844 123 4567"
-              className={cn(campo, "h-12 text-[17px]")}
-            />
-          </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="flex flex-col gap-1.5 text-[13px]">
+              Nombre
+              <input
+                value={existente && !elegido ? existente.nombre : nombre}
+                onChange={(e) => {
+                  setNombre(e.target.value);
+                  setElegidoId(null);
+                }}
+                readOnly={!!existente && !elegido}
+                placeholder="Nombre y apellido"
+                autoComplete="off"
+                className={cn(campo, "h-12 text-[17px]")}
+              />
+            </label>
+            <label className="flex flex-col gap-1.5 text-[13px]">
+              Teléfono (WhatsApp)
+              <input
+                value={telefono}
+                onChange={(e) => setTelefono(e.target.value)}
+                inputMode="tel"
+                autoComplete="off"
+                placeholder="844 123 4567"
+                aria-invalid={aMedias || undefined}
+                aria-describedby={aMedias ? "tel-incompleto" : undefined}
+                className={cn(campo, "h-12 text-[17px]")}
+              />
+            </label>
+          </div>
+          {aMedias && (
+            <p
+              id="tel-incompleto"
+              className="-mt-2 text-[12.5px] text-muted-foreground"
+            >
+              Faltan {10 - digitos.length} dígitos. Si no lo quiere dar, bórralo
+              y se registra solo con el nombre.
+            </p>
+          )}
+
+          {sugeridos.length > 0 && (
+            <div className="flex flex-col gap-1.5 text-[13px]">
+              <span className="text-muted-foreground">
+                ¿Es alguno de estos clientes?
+              </span>
+              <ul className="flex flex-col divide-y rounded-xl border">
+                {sugeridos.map((c) => {
+                  const rc = resumenes.get(c.id);
+                  return (
+                    <li key={c.id}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setElegidoId(c.id);
+                          setNombre(c.nombre);
+                        }}
+                        className="flex w-full items-center gap-3 px-3 py-2.5 text-left outline-none hover:bg-muted focus-visible:bg-muted"
+                      >
+                        <Avatar nombre={c.nombre} className="size-8" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[14px]">
+                            {c.nombre}
+                          </span>
+                          <span className="block text-[12.5px] text-muted-foreground">
+                            {c.telefono
+                              ? conEspacios(c.telefono)
+                              : "Sin teléfono"}
+                            {rc &&
+                              `, ${plural(rc.numVisitas, "visita", "visitas")}`}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <span className="text-[12.5px] text-muted-foreground">
+                Si no es ninguno, sigue: se le da de alta como cliente nuevo.
+              </span>
+            </div>
+          )}
 
           {existente && r && (
             <div className="flex items-start gap-3 rounded-xl border bg-tile p-3.5">
@@ -160,6 +268,16 @@ export function RecibirCliente({
                   </Pill>
                 )}
               </div>
+              {elegido && !porTelefono && (
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="No es este cliente"
+                  onClick={() => setElegidoId(null)}
+                >
+                  <X />
+                </Button>
+              )}
             </div>
           )}
 
@@ -177,21 +295,13 @@ export function RecibirCliente({
             </Nota>
           )}
 
-          {completo && !existente && (
+          {datosListos && !existente && (
             <>
-              <p className="text-[13px] text-muted-foreground">
-                Es la primera vez que viene: se le da de alta.
-              </p>
-              <label className="flex flex-col gap-1.5 text-[13px]">
-                Nombre
-                <input
-                  value={nombre}
-                  onChange={(e) => setNombre(e.target.value)}
-                  placeholder="Nombre y apellido"
-                  autoComplete="off"
-                  className={campo}
-                />
-              </label>
+              {sugeridos.length === 0 && (
+                <p className="text-[13px] text-muted-foreground">
+                  Es la primera vez que viene: se le da de alta.
+                </p>
+              )}
               <div className="flex flex-col gap-1.5 text-[13px]">
                 <span>
                   Cumpleaños{" "}
@@ -229,7 +339,7 @@ export function RecibirCliente({
             </>
           )}
 
-          {completo && (
+          {datosListos && (
             <>
               <div className="flex flex-col gap-1.5 text-[13px]">
                 Personas
@@ -279,7 +389,13 @@ export function RecibirCliente({
                 </div>
               </div>
 
-              {(!existente || sinPermiso) && (
+              {!conTelefono && (
+                <p className="rounded-xl border border-dashed p-3 text-[12.5px] leading-snug text-muted-foreground">
+                  Sin teléfono queda registrada su visita, pero no se le pueden
+                  mandar mensajes. Se puede agregar después en su perfil.
+                </p>
+              )}
+              {conTelefono && (!existente || sinPermiso) && (
                 <label className="flex items-start gap-2.5 rounded-xl border p-3 text-[13px] leading-snug">
                   <input
                     type="checkbox"

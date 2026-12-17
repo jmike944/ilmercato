@@ -459,6 +459,18 @@ export function colorDonde(d: DondeId) {
 }
 
 /** Dónde es el evento, en pocas palabras: el restaurante, o Silveri y su destino. */
+/** Dónde es el evento, como lo diría el equipo: «Terraza Romana», «Catering Silveri a domicilio». */
+export function textoDonde(q: Cotizacion) {
+  const d = dondeDe(q.lugar);
+  return d === "salones"
+    ? q.lugar
+    : d !== "catering"
+      ? nombreDonde(d)
+      : q.lugar === "A domicilio, Silveri"
+        ? "Catering Silveri a domicilio"
+        : `Catering Silveri en ${q.lugar}`;
+}
+
 export function DondeEvento({
   q,
   className,
@@ -467,14 +479,7 @@ export function DondeEvento({
   className?: string;
 }) {
   const d = dondeDe(q.lugar);
-  const texto =
-    d === "salones"
-      ? q.lugar
-      : d !== "catering"
-        ? nombreDonde(d)
-        : q.lugar === "A domicilio, Silveri"
-          ? "Catering Silveri a domicilio"
-          : `Catering Silveri en ${q.lugar}`;
+  const texto = textoDonde(q);
   return (
     <span className={cn("flex items-center gap-1.5", className)}>
       <span

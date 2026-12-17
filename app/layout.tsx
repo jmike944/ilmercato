@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Questrial } from "next/font/google";
 import { Providers } from "@/components/providers/providers";
+import { ScriptBarra } from "@/components/shell/script-barra";
 import "./globals.css";
 
 const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
@@ -46,6 +47,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={`${geist.variable} ${geistMono.variable} ${questrial.variable} h-full antialiased`}
     >
+      <head>
+        <ScriptBarra />
+      </head>
       <body className="min-h-full">
         <Providers>{children}</Providers>
       </body>

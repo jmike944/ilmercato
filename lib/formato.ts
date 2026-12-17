@@ -175,6 +175,8 @@ export function pct(n: number, decimales = 0) {
 /** "844 555 0142" a partir de dígitos */
 export function telefono(digitos: string) {
   const d = digitos.replace(/\D/g, "");
+  // La hostess puede dar de alta a alguien solo con su nombre.
+  if (!d) return "Sin teléfono";
   if (d.length !== 10) return digitos;
   return `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}`;
 }
@@ -182,6 +184,7 @@ export function telefono(digitos: string) {
 /** "844 ••• 01 42" */
 export function telefonoOculto(digitos: string) {
   const d = digitos.replace(/\D/g, "");
+  if (!d) return "Sin teléfono";
   if (d.length !== 10) return digitos;
   return `${d.slice(0, 3)} ••• ${d.slice(6, 8)} ${d.slice(8)}`;
 }

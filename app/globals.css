@@ -3,6 +3,12 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Menú lateral plegado: solo lo que va dentro del menú de escritorio ([data-lateral]) */
+@custom-variant plegada {
+  [data-barra="plegada"] [data-lateral] & {
+    @slot;
+  }
+}
 
 /*
   Il Mercato · sistema visual de la demo

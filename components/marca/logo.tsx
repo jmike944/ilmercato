@@ -122,3 +122,26 @@ export function LogoIlMercato({
     </svg>
   );
 }
+
+/** La «Ø» de Mercato sola: el logo del menú lateral plegado. */
+export function MarcaO({
+  className,
+  titulo = "Il Mercato",
+}: {
+  className?: string;
+  titulo?: string;
+}) {
+  return (
+    <svg
+      viewBox="221.6 14.6 28 28"
+      role="img"
+      aria-label={titulo}
+      className={cn("size-7 shrink-0", className)}
+    >
+      <g fill="none" stroke="currentColor" strokeMiterlimit={4}>
+        <path d={MAYUSCULAS[MAYUSCULAS.length - 1].d} strokeWidth={2.3} />
+        <path d={BARRA_O} strokeWidth={2.4} />
+      </g>
+    </svg>
+  );
+}
