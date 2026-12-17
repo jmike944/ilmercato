@@ -18,9 +18,16 @@ import { primerNombre, type ResumenCliente } from "./selectores";
 export const INICIO_HOY = inicioDelDia(AHORA);
 export const INICIO_AYER = dias(-1, INICIO_HOY);
 
+/** Un restaurante, o todos los del grupo */
+export type Lugar = UnidadId | "todos";
+
+const enLugar = (unidad: UnidadId, lugar: Lugar) =>
+  lugar === "todos" ? unidad !== "silveri" : unidad === lugar;
+
 export interface Invitado {
   id: string;
   clienteId: string;
+  unidad: UnidadId;
   hora: number;
   personas: number;
   /** Cómo entró a OpenTable */
@@ -52,13 +59,14 @@ export interface Motivo {
 
 export function invitadosDeHoy(
   estado: Pick<DemoState, "reservas" | "espera">,
-  unidad: UnidadId,
+  lugar: Lugar,
 ): Invitado[] {
   const reservas: Invitado[] = estado.reservas
-    .filter((r) => r.unidad === unidad)
+    .filter((r) => enLugar(r.unidad, lugar))
     .map((r) => ({
       id: r.id,
       clienteId: r.clienteId,
+      unidad: r.unidad,
       hora: r.hora,
       personas: r.personas,
       fuente:
@@ -75,10 +83,11 @@ export function invitadosDeHoy(
       ocasion: r.ocasion,
     }));
   const espera: Invitado[] = estado.espera
-    .filter((w) => w.unidad === unidad)
+    .filter((w) => enLugar(w.unidad, lugar))
     .map((w) => ({
       id: w.id,
       clienteId: w.clienteId,
+      unidad: w.unidad,
       hora: w.llegada,
       personas: w.personas,
       fuente: "Sin reservación, lista de espera",
@@ -227,9 +236,9 @@ export function pendientesHoy(
     "reservas" | "espera" | "cotizaciones" | "acciones" | "eventos"
   >,
   resumenes: Map<string, ResumenCliente>,
-  unidad: UnidadId,
+  lugar: Lugar,
 ) {
-  return invitadosDeHoy(estado, unidad).filter(
+  return invitadosDeHoy(estado, lugar).filter(
     (inv) =>
       motivo(inv, resumenes.get(inv.clienteId), estado).accion &&
       !estado.acciones[inv.clienteId],
@@ -249,10 +258,10 @@ export interface GrupoAyer {
   clientes: Cliente[];
 }
 
-export function visitasAyer(interacciones: Interaccion[], unidad: UnidadId) {
+export function visitasAyer(interacciones: Interaccion[], lugar: Lugar) {
   return interacciones.filter(
     (i) =>
-      i.unidad === unidad &&
+      enLugar(i.unidad, lugar) &&
       i.fecha >= INICIO_AYER &&
       i.fecha < INICIO_HOY &&
       (i.tipo === "reserva" ||

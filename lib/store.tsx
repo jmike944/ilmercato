@@ -47,7 +47,11 @@ interface Demo {
   resumenes: Map<string, ResumenCliente>;
   setRol: (r: Rol) => void;
   setSede: (s: SedeId) => void;
+  /** Elige un restaurante; Clientes de hoy deja de ver todos */
   setUnidad: (u: UnidadId) => void;
+  /** Clientes de hoy muestra todos los restaurantes (así abre la app) */
+  verTodos: boolean;
+  setVerTodos: (v: boolean) => void;
   crearCliente: (
     nombre: string,
     telefono: string,
@@ -170,6 +174,8 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     creadoEn: 0,
   }));
   const [listo, setListo] = useState(false);
+  // No se guarda: la app siempre abre con todos los restaurantes.
+  const [verTodos, setVerTodos] = useState(true);
   const [ahoraReal, setAhoraReal] = useState<number | null>(null);
   const relojRef = useRef(AHORA);
 
@@ -236,7 +242,12 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     resumenes,
     setRol: (rol) => set((e) => ({ ...e, rol })),
     setSede: (sede) => set((e) => ({ ...e, sede })),
-    setUnidad: (unidad) => set((e) => ({ ...e, unidad })),
+    setUnidad: (unidad) => {
+      setVerTodos(false);
+      set((e) => ({ ...e, unidad }));
+    },
+    verTodos,
+    setVerTodos,
 
     crearCliente: (nombre, tel, origen = "silveri") => {
       const existente = porTel.get(soloDigitos(tel));

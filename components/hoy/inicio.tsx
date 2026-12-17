@@ -18,9 +18,9 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDemo } from "@/lib/store";
-import { nombreUnidad, unidadesDeSede, type UnidadId } from "@/lib/data/grupo";
+import { SEDES, nombreUnidad, unidadesDeSede } from "@/lib/data/grupo";
 import { hora, partes } from "@/lib/formato";
-import { previasA, type Invitado, type Motivo } from "@/lib/hoy";
+import { previasA, type Invitado, type Lugar, type Motivo } from "@/lib/hoy";
 import type { ResumenCliente } from "@/lib/selectores";
 import { pendientesDeRol, type Pendiente } from "@/lib/pendientes";
 import { NAV } from "@/components/shell/navegacion";
@@ -31,6 +31,7 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
@@ -43,44 +44,61 @@ export interface Fila {
 // ─── Título: el restaurante, y se cambia tocándolo ──────────────────────────
 
 export function SelectorRestaurante({
-  unidad,
+  lugar,
   cuentaDe,
 }: {
-  unidad: UnidadId;
-  cuentaDe: (u: UnidadId) => number;
+  lugar: Lugar;
+  cuentaDe: (l: Lugar) => number;
 }) {
-  const { estado, setUnidad } = useDemo();
-  const unidades = unidadesDeSede(estado.sede).filter(
-    (u) => u.id !== "silveri",
-  );
+  const { setUnidad, setVerTodos } = useDemo();
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="-mx-1 rounded-xl px-1 text-left outline-none hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-ring/40">
-        {nombreUnidad(unidad)}
+      <DropdownMenuTrigger className="-mx-1 rounded-xl px-1 text-left text-balance outline-none hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-ring/40">
+        {lugar === "todos" ? "Todos los restaurantes" : nombreUnidad(lugar)}
         <ChevronDown
           className="ml-1.5 inline size-5 align-[-0.05em] text-muted-foreground"
           strokeWidth={1.75}
           aria-hidden
         />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-64 p-1.5">
+      <DropdownMenuContent
+        align="start"
+        className="max-h-[min(70dvh,560px)] w-72 p-1.5"
+      >
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Restaurantes de esta sede</DropdownMenuLabel>
-          {unidades.map((u) => (
-            <DropdownMenuItem
-              key={u.id}
-              className="gap-2.5 py-2"
-              onClick={() => setUnidad(u.id)}
-            >
-              <PuntoUnidad unidad={u.id} />
-              <span className="flex-1 text-[13.5px]">{nombreUnidad(u.id)}</span>
-              <span className="text-[12px] text-muted-foreground num">
-                {cuentaDe(u.id)} hoy
-              </span>
-              {u.id === unidad && <Check className="size-4" />}
-            </DropdownMenuItem>
-          ))}
+          <DropdownMenuItem
+            className="gap-2.5 py-2"
+            onClick={() => setVerTodos(true)}
+          >
+            <span className="flex-1 text-[13.5px]">Todos los restaurantes</span>
+            <span className="text-[12px] text-muted-foreground num">
+              {cuentaDe("todos")} hoy
+            </span>
+            {lugar === "todos" && <Check className="size-4" />}
+          </DropdownMenuItem>
         </DropdownMenuGroup>
+        {SEDES.filter((s) => s.id !== "catering").map((sede) => (
+          <DropdownMenuGroup key={sede.id}>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>{sede.nombre}</DropdownMenuLabel>
+            {unidadesDeSede(sede.id).map((u) => (
+              <DropdownMenuItem
+                key={u.id}
+                className="gap-2.5 py-2"
+                onClick={() => setUnidad(u.id)}
+              >
+                <PuntoUnidad unidad={u.id} />
+                <span className="flex-1 text-[13.5px]">
+                  {nombreUnidad(u.id)}
+                </span>
+                <span className="text-[12px] text-muted-foreground num">
+                  {cuentaDe(u.id)} hoy
+                </span>
+                {u.id === lugar && <Check className="size-4" />}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuGroup>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -253,10 +271,13 @@ export function HallazgosCargando() {
 
 export function Hallazgos({
   filas,
+  conRestaurante = false,
   hechos,
   onHacer,
 }: {
   filas: Fila[];
+  /** Con todos los restaurantes, cada tarjeta dice a cuál viene */
+  conRestaurante?: boolean;
   hechos: Record<string, { texto: string } | undefined>;
   onHacer: (f: Fila) => void;
 }) {
@@ -323,6 +344,7 @@ export function Hallazgos({
                 </Link>
               </h3>
               <p className="mt-1 text-[13px] text-white/70 num">
+                {conRestaurante && `${nombreUnidad(f.inv.unidad)}, `}
                 {hora(f.inv.hora)}, {f.inv.situacion.toLowerCase()},{" "}
                 {f.inv.personas} personas
               </p>

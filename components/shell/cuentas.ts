@@ -8,7 +8,7 @@ import { porAtender } from "@/lib/mantenimiento";
 
 /** Número junto a cada sección del menú: lo que espera a alguien ahí. */
 export function useCuentasNav() {
-  const { estado, resumenes } = useDemo();
+  const { estado, resumenes, verTodos } = useDemo();
   return useMemo(() => {
     const seguimiento = estado.cotizaciones.filter(
       (q) => ETAPAS_ABIERTAS.includes(q.etapa) && esUrgente(q),
@@ -17,11 +17,15 @@ export function useCuentasNav() {
       (q) => q.estado === "excede",
     ).length;
     return {
-      "/hoy": pendientesHoy(estado, resumenes, estado.unidad),
+      "/hoy": pendientesHoy(
+        estado,
+        resumenes,
+        verTodos ? "todos" : estado.unidad,
+      ),
       "/cotizaciones": seguimiento,
       "/eventos": atrasados(estado),
       "/mantenimiento": porAtender(estado),
       "/presupuestos": porAutorizar,
     } as Record<string, number>;
-  }, [estado, resumenes]);
+  }, [estado, resumenes, verTodos]);
 }
