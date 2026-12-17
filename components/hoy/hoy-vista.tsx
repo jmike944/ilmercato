@@ -9,7 +9,6 @@ import {
   FileSpreadsheet,
   FileText,
   History,
-  Search,
   Send,
   Sparkles,
   Store,
@@ -25,7 +24,6 @@ import {
   faltan,
   hace,
   hora,
-  telefono,
   telefonoOculto,
 } from "@/lib/formato";
 import {
@@ -410,13 +408,15 @@ function Hoy({
             onHacer={() => hacer(sel.inv, sel.m)}
           />
         ) : (
-          <Reconocer />
+          <Panel>
+            <p className="text-[13.5px] leading-snug text-muted-foreground">
+              Elige a alguien de la lista para ver su historial y qué hacer.
+            </p>
+          </Panel>
         )}
         <NotaDemo>
           Héctor Galindo come hoy a las 14:30 y su posada es mañana: avísale al
-          coordinador para que pase a saludar. En «Reconocer a un cliente»
-          escribe <span className="num text-foreground">844 555 0142</span> para
-          ver a una clienta que ya fue a cinco restaurantes del grupo.
+          coordinador para que pase a saludar.
         </NotaDemo>
       </div>
     </div>
@@ -570,87 +570,6 @@ function Detalle({
             </Button>
           ))}
       </div>
-    </Panel>
-  );
-}
-
-const campo =
-  "h-12 w-full rounded-xl border bg-card px-3.5 text-[18px] tracking-wide outline-none transition-shadow placeholder:text-[16px] placeholder:tracking-normal placeholder:text-muted-foreground focus-visible:border-talavera focus-visible:ring-3 focus-visible:ring-talavera/20";
-
-function Reconocer() {
-  const { clientePorTelefono, resumenes } = useDemo();
-  const [tel, setTel] = useState("");
-  const digitos = tel.replace(/\D/g, "");
-  const c = digitos.length === 10 ? clientePorTelefono(digitos) : undefined;
-  const r = c ? resumenes.get(c.id) : undefined;
-
-  return (
-    <Panel>
-      <PanelHeader title="Reconocer a un cliente" />
-      <p className="mt-1.5 text-[13px] leading-snug text-muted-foreground">
-        Escribe su teléfono para saber quién es antes de saludarlo.
-      </p>
-      <label htmlFor="tel-reconocer" className="sr-only">
-        Teléfono
-      </label>
-      <div className="relative mt-4">
-        <input
-          id="tel-reconocer"
-          inputMode="tel"
-          autoComplete="off"
-          value={tel}
-          onChange={(e) => setTel(e.target.value)}
-          onBlur={() => digitos.length === 10 && setTel(telefono(digitos))}
-          placeholder="Teléfono, 10 dígitos"
-          className={cn(campo, "num pl-10")}
-        />
-        <Search
-          className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
-          aria-hidden
-        />
-      </div>
-
-      {c && r ? (
-        <div
-          className="mt-3 flex gap-3 rounded-xl border border-talavera/50 bg-talavera-soft p-3.5"
-          role="status"
-        >
-          <Avatar nombre={c.nombre} className="bg-card" />
-          <div className="min-w-0 text-[13.5px] leading-snug">
-            <p className="flex items-center gap-1.5 text-talavera-ink">
-              <Sparkles className="size-3.5" aria-hidden />
-              Ya es cliente: {ESTADO_CLIENTE[r.estado].toLowerCase()}
-            </p>
-            <p className="mt-1 text-[15px]">{c.nombre}</p>
-            <p className="mt-0.5 text-muted-foreground">
-              {r.numVisitas} {r.numVisitas === 1 ? "visita" : "visitas"} en{" "}
-              {r.unidades.length}{" "}
-              {r.unidades.length === 1 ? "restaurante" : "restaurantes"}
-              {r.ultimaVisita
-                ? `, la última ${hace(r.ultimaVisita)} en ${nombreUnidad(r.visitas[0].unidad)}`
-                : ""}
-              .
-              {r.proximaFecha && r.proximaFecha.dias <= 30
-                ? ` Su ${r.proximaFecha.tipo === "cumpleanos" ? "cumpleaños" : "aniversario"} es el ${fechaCorta(r.proximaFecha.ms)}.`
-                : ""}
-            </p>
-            <Link
-              href={`/clientes/${c.id}`}
-              className="mt-1.5 inline-block text-[13px] text-talavera-ink underline underline-offset-2"
-            >
-              Ver perfil
-            </Link>
-          </div>
-        </div>
-      ) : digitos.length === 10 ? (
-        <p
-          className="mt-3 text-[13px] leading-snug text-muted-foreground"
-          role="status"
-        >
-          No está en la base todavía. Si viene por primera vez, aparecerá en
-          cuanto la hostess capture su teléfono en OpenTable.
-        </p>
-      ) : null}
     </Panel>
   );
 }
