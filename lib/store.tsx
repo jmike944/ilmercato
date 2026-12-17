@@ -2,7 +2,6 @@
 
 import {
   createContext,
-  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -46,7 +45,6 @@ interface Demo {
   listo: boolean;
   reloj: number;
   resumenes: Map<string, ResumenCliente>;
-  clientePorTelefono: (tel: string) => Cliente | undefined;
   setRol: (r: Rol) => void;
   setSede: (s: SedeId) => void;
   setUnidad: (u: UnidadId) => void;
@@ -228,10 +226,6 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     () => new Map(estado.clientes.map((c) => [c.telefono, c])),
     [estado.clientes],
   );
-  const clientePorTelefono = useCallback(
-    (tel: string) => porTel.get(soloDigitos(tel)),
-    [porTel],
-  );
 
   const set = setEstado;
 
@@ -240,7 +234,6 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     listo,
     reloj,
     resumenes,
-    clientePorTelefono,
     setRol: (rol) => set((e) => ({ ...e, rol })),
     setSede: (sede) => set((e) => ({ ...e, sede })),
     setUnidad: (unidad) => set((e) => ({ ...e, unidad })),
