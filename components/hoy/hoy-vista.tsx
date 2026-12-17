@@ -7,7 +7,7 @@ import { Check, FileSpreadsheet, Send, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDemo } from "@/lib/store";
 import { SEDES, nombreUnidad, UNIDAD, type UnidadId } from "@/lib/data/grupo";
-import { diaCorto, hora } from "@/lib/formato";
+import { diaLargo, hora } from "@/lib/formato";
 import { llenarPlantilla, primerNombre } from "@/lib/selectores";
 import {
   INICIO_AYER,
@@ -26,7 +26,6 @@ import {
   Cifra,
   IconoCaja,
   Nota,
-  NotaDemo,
   Panel,
   PanelHeader,
   Pildoras,
@@ -34,7 +33,15 @@ import {
   Tile,
   Vacio,
 } from "@/components/kit";
-import { InsigniaTitulo, PageHeader } from "@/components/shell/page-header";
+import { PageHeader } from "@/components/shell/page-header";
+import {
+  Hallazgos,
+  HallazgosCargando,
+  SelectorRestaurante,
+  TarjetaClientesHoy,
+  TeNecesitan,
+  type Fila,
+} from "./inicio";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -63,12 +70,16 @@ export function HoyVista() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        migas={[{ nombre: sede.nombre }, { nombre: "Clientes de hoy" }]}
-        titulo={nombreUnidad(unidad)}
-        insignia={
-          <InsigniaTitulo>
-            {vista === "hoy" ? diaCorto(reloj) : diaCorto(INICIO_AYER)}
-          </InsigniaTitulo>
+        encima={
+          vista === "hoy"
+            ? `${diaLargo(reloj)}, ${sede.nombre}`
+            : `Ayer, ${diaLargo(INICIO_AYER).toLowerCase()}`
+        }
+        titulo={
+          <SelectorRestaurante
+            unidad={unidad}
+            cuentaDe={(u) => invitadosDeHoy(estado, u).length}
+          />
         }
         pestanas={
           <Pildoras
@@ -86,15 +97,24 @@ export function HoyVista() {
           />
         }
         acciones={
-          <Button variant="outline" onClick={() => setCargaOT(true)}>
+          <Button
+            variant="outline"
+            onClick={() => setCargaOT(true)}
+            aria-label="Actualizar desde OpenTable"
+            className="max-sm:size-9 max-sm:rounded-full max-sm:px-0"
+          >
             <Upload />
-            Actualizar desde OpenTable
+            <span className="max-sm:hidden">Actualizar desde OpenTable</span>
           </Button>
         }
       />
 
       {vista === "hoy" ? (
-        <Hoy unidad={unidad} invitados={invitados} />
+        <Hoy
+          unidad={unidad}
+          invitados={invitados}
+          totalAyer={new Set(ayer.map((i) => i.clienteId)).size}
+        />
       ) : (
         <Ayer unidad={unidad} grupos={grupos} />
       )}
@@ -120,14 +140,16 @@ export function HoyVista() {
 function Hoy({
   unidad,
   invitados,
+  totalAyer,
 }: {
   unidad: UnidadId;
   invitados: Invitado[];
+  totalAyer: number;
 }) {
-  const { estado, resumenes, accionar } = useDemo();
+  const { estado, resumenes, accionar, reloj, listo } = useDemo();
   const [filtro, setFiltro] = useState<"atender" | "todos">("atender");
 
-  const filas = invitados
+  const filas: Fila[] = invitados
     .map((inv) => ({
       inv,
       r: resumenes.get(inv.clienteId),
@@ -138,13 +160,6 @@ function Hoy({
   const pendientes = conAccion.filter((f) => !estado.acciones[f.inv.clienteId]);
   const visibles = filtro === "atender" ? conAccion : filas;
 
-  const recurrentes = filas.filter((f) => previasA(f.r).length > 0).length;
-  const nuevos = filas.length - recurrentes;
-  const sinTelefono = estado.sinDatos[unidad] ?? 0;
-  const conReserva = invitados.filter(
-    (i) => !i.fuente.startsWith("Sin"),
-  ).length;
-
   const hacer = (inv: Invitado, m: Motivo) => {
     if (!m.accion) return;
     accionar(inv.clienteId, m.accion.hecho);
@@ -152,72 +167,24 @@ function Hoy({
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <Panel>
-        <PanelHeader
-          title="Quiénes vienen hoy"
-          right={
-            <span className="text-[12.5px] text-muted-foreground">
-              Del archivo de OpenTable de esta mañana
-            </span>
-          }
-        />
-        <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <Cifra>{filas.length}</Cifra>
-            <span className="text-[13.5px] text-muted-foreground">
-              {recurrentes} ya son clientes, {nuevos}{" "}
-              {nuevos === 1 ? "viene" : "vienen"} por primera vez
-            </span>
-            {pendientes.length > 0 && (
-              <Pill tono="talavera">{pendientes.length} para atender</Pill>
-            )}
-          </div>
-          <dl className="flex gap-6 text-[12.5px] sm:text-right">
-            <div>
-              <dt className="text-muted-foreground">Con reservación</dt>
-              <dd className="num text-[15px]">{conReserva}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Sin reservación</dt>
-              <dd className="num text-[15px]">{filas.length - conReserva}</dd>
-            </div>
-          </dl>
-        </div>
-        <BarraSegmentos
-          className="mt-5"
-          segmentos={[
-            {
-              valor: recurrentes,
-              color: "var(--talavera)",
-              etiqueta: "Ya son clientes",
-            },
-            {
-              valor: nuevos,
-              color: "var(--albahaca)",
-              etiqueta: "Primera vez",
-            },
-            {
-              valor: sinTelefono,
-              color: "var(--chile)",
-              etiqueta: "Sin teléfono en OpenTable",
-            },
-          ]}
-        />
-        <Nota className="mt-4">
-          OpenTable sigue operando las mesas: reservaciones, lista de espera y
-          quién se sienta. Aquí solo se ve quién es cada cliente y qué hacer con
-          él. Para que alguien aparezca con su historial basta con que la
-          hostess capture su teléfono en OpenTable.
-        </Nota>
-      </Panel>
+    <div className="flex min-w-0 flex-col gap-5">
+      <div className="grid gap-3 lg:grid-cols-2 lg:gap-4">
+        <TarjetaClientesHoy filas={filas} totalAyer={totalAyer} reloj={reloj} />
+        {listo ? (
+          <Hallazgos
+            key={unidad}
+            filas={filas}
+            hechos={estado.acciones}
+            onHacer={(f) => hacer(f.inv, f.m)}
+          />
+        ) : (
+          <HallazgosCargando />
+        )}
+      </div>
 
-      <NotaDemo>
-        Héctor Galindo come hoy a las 14:30 y su posada es mañana: avísale al
-        coordinador para que pase a saludar.
-      </NotaDemo>
+      <TeNecesitan />
 
-      <Panel className="px-0 sm:px-0">
+      <Panel id="para-atender" className="scroll-mt-4 px-0 sm:px-0">
         <PanelHeader
           className="px-5 sm:px-6"
           title={filtro === "atender" ? "Para atender hoy" : "Todos los de hoy"}
@@ -361,6 +328,13 @@ function Hoy({
           </>
         )}
       </Panel>
+
+      <Nota className="px-1">
+        OpenTable sigue operando las mesas: reservaciones, lista de espera y
+        quién se sienta. Aquí solo se ve quién es cada cliente y qué hacer con
+        él. Para que alguien aparezca con su historial basta con que la hostess
+        capture su teléfono en OpenTable.
+      </Nota>
     </div>
   );
 }

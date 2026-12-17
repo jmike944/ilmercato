@@ -33,6 +33,7 @@ export interface Miga {
 
 export function PageHeader({
   migas,
+  encima,
   titulo,
   insignia,
   volver,
@@ -40,7 +41,9 @@ export function PageHeader({
   acciones,
   debajo,
 }: {
-  migas: Miga[];
+  migas?: Miga[];
+  /** Línea chica sobre el título en lugar de la ruta, por ejemplo la fecha */
+  encima?: React.ReactNode;
   titulo: React.ReactNode;
   insignia?: React.ReactNode;
   /** Va bajo el título, por ejemplo las etiquetas de un cliente */
@@ -63,23 +66,27 @@ export function PageHeader({
             </Link>
           )}
           <div className="min-w-0">
-            <nav
-              aria-label="Ruta"
-              className="mb-1 flex flex-wrap items-center gap-1.5 text-[12.5px] text-muted-foreground"
-            >
-              {migas.map((m, i) => (
-                <span key={i} className="flex items-center gap-1.5">
-                  {i > 0 && <span aria-hidden>/</span>}
-                  {m.href ? (
-                    <Link href={m.href} className="hover:text-foreground">
-                      {m.nombre}
-                    </Link>
-                  ) : (
-                    <span>{m.nombre}</span>
-                  )}
-                </span>
-              ))}
-            </nav>
+            {encima ? (
+              <p className="mb-1 text-[13px] text-muted-foreground">{encima}</p>
+            ) : (
+              <nav
+                aria-label="Ruta"
+                className="mb-1 flex flex-wrap items-center gap-1.5 text-[12.5px] text-muted-foreground"
+              >
+                {(migas ?? []).map((m, i) => (
+                  <span key={i} className="flex items-center gap-1.5">
+                    {i > 0 && <span aria-hidden>/</span>}
+                    {m.href ? (
+                      <Link href={m.href} className="hover:text-foreground">
+                        {m.nombre}
+                      </Link>
+                    ) : (
+                      <span>{m.nombre}</span>
+                    )}
+                  </span>
+                ))}
+              </nav>
+            )}
             <h1 className="display flex flex-wrap items-center gap-x-3 gap-y-1 text-[30px] leading-[1.1] sm:text-[34px]">
               <span className="min-w-0">{titulo}</span>
               {insignia}
@@ -91,6 +98,10 @@ export function PageHeader({
           <Buscador />
           <MenuRol />
           <Avisos />
+        </div>
+        {/* En el celular y la tableta: solo el avatar del rol, como en una app */}
+        <div className="shrink-0 xl:hidden">
+          <MenuRol compacto />
         </div>
       </div>
       {(pestanas || acciones) && (
@@ -206,25 +217,37 @@ function Buscador() {
   );
 }
 
-function MenuRol() {
+function MenuRol({ compacto = false }: { compacto?: boolean }) {
   const router = useRouter();
   const { estado, setRol } = useDemo();
   const rol = ROLES.find((r) => r.id === estado.rol)!;
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex h-10 items-center gap-2.5 rounded-full border bg-card py-1 pr-3.5 pl-1 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/40">
-        <Avatar
-          nombre={rol.nombre}
-          className="size-8 bg-talavera-soft text-talavera-ink"
-        />
-        <span className="leading-tight">
-          <span className="block text-[13px]">{rol.nombre}</span>
-          <span className="block text-[11.5px] text-muted-foreground">
-            {rol.persona}
+      {compacto ? (
+        <DropdownMenuTrigger
+          aria-label={`Rol: ${rol.nombre}. Cambiar de rol`}
+          className="grid size-11 place-items-center rounded-full border bg-card outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/40"
+        >
+          <Avatar
+            nombre={rol.nombre}
+            className="size-9 bg-talavera-soft text-talavera-ink"
+          />
+        </DropdownMenuTrigger>
+      ) : (
+        <DropdownMenuTrigger className="flex h-10 items-center gap-2.5 rounded-full border bg-card py-1 pr-3.5 pl-1 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/40">
+          <Avatar
+            nombre={rol.nombre}
+            className="size-8 bg-talavera-soft text-talavera-ink"
+          />
+          <span className="leading-tight">
+            <span className="block text-[13px]">{rol.nombre}</span>
+            <span className="block text-[11.5px] text-muted-foreground">
+              {rol.persona}
+            </span>
           </span>
-        </span>
-        <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden />
-      </DropdownMenuTrigger>
+          <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden />
+        </DropdownMenuTrigger>
+      )}
       <DropdownMenuContent align="end" className="w-72 p-1.5">
         <DropdownMenuGroup>
           <DropdownMenuLabel className="leading-snug font-normal">

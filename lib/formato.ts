@@ -105,6 +105,13 @@ export function fechaLarga(ms: number) {
   return `${DIAS_LARGOS[p.semana]} ${p.dia} de ${MESES_LARGOS[p.mes]} de ${p.anio}`;
 }
 
+/** "Jueves 17 de diciembre", para encabezar el día */
+export function diaLargo(ms: number) {
+  const p = partes(ms);
+  const dia = DIAS_LARGOS[p.semana];
+  return `${dia[0].toUpperCase()}${dia.slice(1)} ${p.dia} de ${MESES_LARGOS[p.mes]}`;
+}
+
 export const mesCorto = (mes: number) => MESES[mes];
 export const mesLargo = (mes: number) => MESES_LARGOS[mes];
 

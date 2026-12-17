@@ -4,7 +4,15 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { ChevronsUpDown, Flag, MoonStar, RotateCcw, Check } from "lucide-react";
+import {
+  ChevronsUpDown,
+  Download,
+  Flag,
+  MoonStar,
+  RotateCcw,
+  Share,
+  Check,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LogoIlMercato } from "@/components/marca/logo";
 import { useDemo } from "@/lib/store";
@@ -14,13 +22,11 @@ import {
   unidadesDeSede,
   type UnidadId,
 } from "@/lib/data/grupo";
-import { ETAPAS_ABIERTAS } from "@/lib/data/catalogo";
-import { esUrgente } from "@/components/cotizaciones/comun";
 import { AHORA, faltan, diaCorto } from "@/lib/formato";
-import { invitadosDeHoy, pendientesHoy } from "@/lib/hoy";
-import { atrasados } from "@/lib/eventos";
-import { porAtender } from "@/lib/mantenimiento";
+import { invitadosDeHoy } from "@/lib/hoy";
+import { useInstalar } from "@/lib/instalar";
 import { NAV } from "./navegacion";
+import { useCuentasNav } from "./cuentas";
 import { PuntoUnidad } from "@/components/kit";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -42,9 +48,16 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 
-export function Sidebar({ onNavegar }: { onNavegar?: () => void }) {
+export function Sidebar({
+  onNavegar,
+  variante = "lateral",
+}: {
+  onNavegar?: () => void;
+  /** "hoja": dentro de la hoja «Más» del celular, sin logo y con asa */
+  variante?: "lateral" | "hoja";
+}) {
   const router = useRouter();
-  const { estado, resumenes, setSede, setUnidad, reiniciar } = useDemo();
+  const { estado, setSede, setUnidad, reiniciar } = useDemo();
   const { resolvedTheme, setTheme } = useTheme();
   const [montado, setMontado] = useState(false);
   const [confirmar, setConfirmar] = useState(false);
@@ -56,21 +69,7 @@ export function Sidebar({ onNavegar }: { onNavegar?: () => void }) {
 
   const deHoy = (u: UnidadId) => invitadosDeHoy(estado, u).length;
 
-  const cuentas = useMemo(() => {
-    const seguimiento = estado.cotizaciones.filter(
-      (q) => ETAPAS_ABIERTAS.includes(q.etapa) && esUrgente(q),
-    ).length;
-    const porAutorizar = estado.requisiciones.filter(
-      (q) => q.estado === "excede",
-    ).length;
-    return {
-      "/hoy": pendientesHoy(estado, resumenes, estado.unidad),
-      "/cotizaciones": seguimiento,
-      "/eventos": atrasados(estado),
-      "/mantenimiento": porAtender(estado),
-      "/presupuestos": porAutorizar,
-    } as Record<string, number>;
-  }, [estado, resumenes]);
+  const cuentas = useCuentasNav();
 
   const proximo = useMemo(
     () =>
@@ -87,10 +86,22 @@ export function Sidebar({ onNavegar }: { onNavegar?: () => void }) {
   const nav = NAV.filter((n) => n.roles.includes(estado.rol));
 
   return (
-    <div className="flex h-full flex-col gap-4 rounded-[20px] border border-sidebar-border bg-sidebar p-3 text-sidebar-foreground">
-      <div className="px-2 pt-3.5 pb-1.5">
-        <LogoIlMercato leyenda={false} barras={false} className="h-[15px]" />
-      </div>
+    <div
+      className={cn(
+        "flex flex-col gap-4 border border-sidebar-border bg-sidebar p-3 text-sidebar-foreground",
+        variante === "lateral" ? "h-full rounded-[20px]" : "rounded-[24px]",
+      )}
+    >
+      {variante === "lateral" ? (
+        <div className="px-2 pt-3.5 pb-1.5">
+          <LogoIlMercato leyenda={false} barras={false} className="h-[15px]" />
+        </div>
+      ) : (
+        <div
+          aria-hidden
+          className="mx-auto mt-0.5 h-1 w-10 rounded-full bg-foreground/15"
+        />
+      )}
 
       <DropdownMenu>
         <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-xl border border-sidebar-border bg-card px-3 py-2.5 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/40">
@@ -217,6 +228,7 @@ export function Sidebar({ onNavegar }: { onNavegar?: () => void }) {
             aria-label="Modo noche"
           />
         </label>
+        <Instalar />
         <button
           type="button"
           onClick={() => setConfirmar(true)}
@@ -331,4 +343,35 @@ function NavPlataforma({
       })}
     </nav>
   );
+}
+
+/** Instalar la app: botón en Chrome y Android; en iPhone, cómo hacerlo desde Safari. */
+function Instalar() {
+  const { estado, instalar } = useInstalar();
+  if (estado === "lista")
+    return (
+      <button
+        type="button"
+        onClick={instalar}
+        className="flex h-9 items-center gap-3 rounded-lg px-2.5 text-left text-[13.5px] outline-none hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-ring/40"
+      >
+        <Download className="size-[18px]" strokeWidth={1.6} aria-hidden />
+        Instalar la app
+      </button>
+    );
+  if (estado === "ios")
+    return (
+      <p className="flex items-start gap-3 px-2.5 py-2 text-[13px] leading-snug">
+        <Share
+          className="mt-px size-[18px] shrink-0"
+          strokeWidth={1.6}
+          aria-hidden
+        />
+        <span>
+          Para instalarla en el iPhone, toca Compartir en Safari y luego Agregar
+          a inicio.
+        </span>
+      </p>
+    );
+  return null;
 }

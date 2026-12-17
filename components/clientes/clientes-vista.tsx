@@ -205,8 +205,8 @@ export function ClientesVista({ params }: { params: ParamsClientes }) {
               },
             ]}
           />
-          <div className="flex items-center gap-2">
-            <label className="flex h-9 w-56 items-center gap-2 rounded-full border bg-card px-3 text-[13px] focus-within:ring-3 focus-within:ring-ring/30">
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+            <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full border bg-card px-3 text-[13px] focus-within:ring-3 focus-within:ring-ring/30 sm:w-56 sm:flex-none">
               <Search className="size-4 text-muted-foreground" aria-hidden />
               <span className="sr-only">Buscar por nombre o teléfono</span>
               <input
@@ -240,8 +240,20 @@ export function ClientesVista({ params }: { params: ParamsClientes }) {
           </div>
         )}
 
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[820px] text-left text-[13.5px]">
+        {/* En el celular: una fila por cliente, sin columnas que se salgan */}
+        <ul className="mt-3 border-t md:hidden">
+          {visibles.map((r) => (
+            <FilaMovil
+              key={r.cliente.id}
+              r={r}
+              marcado={sel.has(r.cliente.id)}
+              onMarcar={() => marcar(r.cliente.id)}
+            />
+          ))}
+        </ul>
+
+        <div className="mt-4 overflow-x-auto max-md:mt-0">
+          <table className="w-full min-w-[820px] text-left text-[13.5px] max-md:hidden">
             <thead className="text-[12px] text-muted-foreground">
               <tr className="border-y">
                 <th className="w-11 py-2.5 pl-5 font-normal sm:pl-6">
@@ -337,7 +349,7 @@ export function ClientesVista({ params }: { params: ParamsClientes }) {
         </div>
 
         {sel.size > 0 && (
-          <div className="sticky bottom-4 z-20 mx-auto mt-3 flex w-fit max-w-[calc(100%-2.5rem)] flex-wrap items-center gap-1.5 rounded-full border bg-popover py-1.5 pr-1.5 pl-4 shadow-lg">
+          <div className="sticky bottom-[calc(max(env(safe-area-inset-bottom),12px)+84px)] z-20 mx-auto mt-3 flex w-fit lg:bottom-4 max-w-[calc(100%-2.5rem)] flex-wrap items-center gap-1.5 rounded-full border bg-popover py-1.5 pr-1.5 pl-4 shadow-lg">
             <span className="text-[13px]">
               {plural(elegidos.length, "seleccionado", "seleccionados")}
             </span>
@@ -503,6 +515,49 @@ function DialogoEscribir({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function FilaMovil({
+  r,
+  marcado,
+  onMarcar,
+}: {
+  r: ResumenCliente;
+  marcado: boolean;
+  onMarcar: () => void;
+}) {
+  return (
+    <li
+      className={cn(
+        "flex items-center gap-3 border-b px-5 py-3 last:border-0",
+        marcado && "bg-talavera-soft/50",
+      )}
+    >
+      <input
+        type="checkbox"
+        checked={marcado}
+        onChange={onMarcar}
+        aria-label={`Seleccionar a ${r.cliente.nombre}`}
+        className="size-4 shrink-0 accent-talavera"
+      />
+      <Link
+        href={`/clientes/${r.cliente.id}`}
+        className="flex min-w-0 flex-1 items-center gap-3 outline-none focus-visible:underline"
+      >
+        <Avatar nombre={r.cliente.nombre} />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[14.5px] leading-snug">
+            {r.cliente.nombre}
+          </span>
+          <span className="num block truncate text-[12px] text-muted-foreground">
+            {plural(r.numVisitas, "visita", "visitas")}
+            {r.ultimaVisita ? `, la última ${hace(r.ultimaVisita)}` : ""}
+          </span>
+        </span>
+        <PillEstado estado={r.estado} />
+      </Link>
+    </li>
   );
 }
 

@@ -10,6 +10,7 @@
   - Albahaca / azafrán / chile: estados (bien, revisar, alerta).
   - Cada restaurante tiene su color de identidad (ver lib/data/grupo.ts).
   - Sin sombras: la jerarquía la dan bordes, radios y tipografía.
+  - En el celular: fondo piedra (--lienzo), tarjetas blancas y barra de pestañas abajo.
 */
 
 @theme inline {
@@ -38,6 +39,7 @@
   --color-ring: var(--ring);
 
   --color-tile: var(--tile);
+  --color-lienzo: var(--lienzo);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-border: var(--sidebar-border);
@@ -90,6 +92,8 @@
   --ring: #1f45a8;
 
   --tile: #fafaf8;
+  /* Fondo del celular: piedra clara para que las tarjetas blancas se lean solas */
+  --lienzo: #f3f3f0;
   --sidebar: #f6f6f3;
   --sidebar-foreground: #15171c;
   --sidebar-border: #e6e6e1;
@@ -132,6 +136,7 @@
   --ring: #7c9bf2;
 
   --tile: #1b1d22;
+  --lienzo: #0d0e11;
   --sidebar: #121317;
   --sidebar-foreground: #f2f2ef;
   --sidebar-border: #23252b;
@@ -162,7 +167,7 @@
     font-feature-settings: "ss01";
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-lienzo text-foreground lg:bg-background;
   }
   .num {
     font-variant-numeric: tabular-nums;
@@ -176,6 +181,23 @@
   ::selection {
     background: var(--talavera-soft);
   }
+}
+
+/* Llegadas por hora en Clientes de hoy: rayado gris lo que ya pasó, rayado talavera lo que viene */
+.rayado-paso {
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--foreground) 30%, transparent) 0 1.5px,
+    transparent 1.5px 5px
+  );
+}
+.rayado-viene {
+  background-color: var(--talavera-soft);
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--talavera) 75%, transparent) 0 2px,
+    transparent 2px 6px
+  );
 }
 
 /* Patrón rayado para rangos de referencia en gráficas */
