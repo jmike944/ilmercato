@@ -407,13 +407,13 @@ function Hoy({
             onCerrar={() => setSeleccion(null)}
             onHacer={() => hacer(sel.inv, sel.m)}
           />
-        ) : (
+        ) : visibles.length > 0 ? (
           <Panel>
             <p className="text-[13.5px] leading-snug text-muted-foreground">
               Elige a alguien de la lista para ver su historial y qué hacer.
             </p>
           </Panel>
-        )}
+        ) : null}
         <NotaDemo>
           Héctor Galindo come hoy a las 14:30 y su posada es mañana: avísale al
           coordinador para que pase a saludar.
