@@ -14,6 +14,8 @@ import {
 export interface ItemNav {
   href: string;
   nombre: string;
+  /** Nombre en la barra de pestañas del celular, si el completo no cabe */
+  corto?: string;
   icono: LucideIcon;
   roles: Rol[];
 }
@@ -22,6 +24,7 @@ export const NAV: ItemNav[] = [
   {
     href: "/hoy",
     nombre: "Clientes de hoy",
+    corto: "Hoy",
     icono: CalendarHeart,
     roles: ["direccion", "hostess", "marketing"],
   },

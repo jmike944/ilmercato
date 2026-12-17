@@ -20,11 +20,21 @@ export const metadata: Metadata = {
   description:
     "Demo de la plataforma unificada de Il Mercato, con datos ficticios.",
   robots: { index: false, follow: false },
+  applicationName: "Il Mercato",
+  // En el iPhone, instalada desde Safari, abre sin barra del navegador.
+  appleWebApp: {
+    capable: true,
+    title: "Il Mercato",
+    statusBarStyle: "default",
+  },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
+  // Llega hasta los bordes del celular; la barra de pestañas respeta el área segura.
+  viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: light)", color: "#f3f3f0" },
     { media: "(prefers-color-scheme: dark)", color: "#0d0e11" },
   ],
 };

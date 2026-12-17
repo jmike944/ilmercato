@@ -2,56 +2,47 @@
 
 import { Suspense, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Menu, Lock } from "lucide-react";
+import { Lock } from "lucide-react";
 import { useDemo } from "@/lib/store";
 import { ROLES } from "@/lib/data/grupo";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { LogoIlMercato } from "@/components/marca/logo";
 import { Sidebar } from "./sidebar";
+import { BarraPestanas } from "./barra-pestanas";
 import { NAV, inicioDeRol } from "./navegacion";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [abierto, setAbierto] = useState(false);
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-[1680px] gap-3 p-2 sm:p-3">
+    <div className="mx-auto flex min-h-dvh w-full max-w-[1680px] gap-3 lg:p-3">
       <aside className="sticky top-3 hidden h-[calc(100dvh-24px)] w-[252px] shrink-0 lg:block">
         <Sidebar />
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="mb-2 flex items-center justify-between rounded-2xl border bg-sidebar px-3 py-2 lg:hidden">
-          <LogoIlMercato
-            leyenda={false}
-            barras={false}
-            className="ml-1 h-[13px]"
-          />
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label="Abrir menú"
-            onClick={() => setAbierto(true)}
-          >
-            <Menu />
-          </Button>
-        </div>
+      {/* En el celular: sin barra superior, el contenido llega arriba y la barra de pestañas va abajo */}
+      <main className="flex min-w-0 flex-1 flex-col px-4 pt-[max(env(safe-area-inset-top),20px)] pb-32 sm:px-6 lg:px-3 lg:py-3">
+        <Suspense fallback={null}>
+          <Puerta>{children}</Puerta>
+        </Suspense>
+      </main>
 
-        <main className="flex-1 px-1 py-2 sm:px-3 sm:py-3">
-          <Suspense fallback={null}>
-            <Puerta>{children}</Puerta>
-          </Suspense>
-        </main>
-      </div>
+      <Suspense
+        fallback={
+          <BarraPestanas conRuta={false} onMas={() => setAbierto(true)} />
+        }
+      >
+        <BarraPestanas onMas={() => setAbierto(true)} />
+      </Suspense>
 
       <Sheet open={abierto} onOpenChange={setAbierto}>
         <SheetContent
-          side="left"
+          side="bottom"
           showCloseButton={false}
-          className="w-[288px] max-w-[85vw] border-0 bg-transparent p-2 shadow-none"
+          className="max-h-[90dvh] overflow-y-auto rounded-t-[28px] border-0 bg-transparent p-2 pb-[max(env(safe-area-inset-bottom),8px)] shadow-none lg:hidden"
         >
-          <SheetTitle className="sr-only">Menú</SheetTitle>
-          <Sidebar onNavegar={() => setAbierto(false)} />
+          <SheetTitle className="sr-only">Más secciones y ajustes</SheetTitle>
+          <Sidebar variante="hoja" onNavegar={() => setAbierto(false)} />
         </SheetContent>
       </Sheet>
     </div>
