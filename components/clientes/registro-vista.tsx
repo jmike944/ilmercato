@@ -1,8 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
-import { Download, ExternalLink, PhoneCall, QrCode } from "lucide-react";
+import {
+  DoorOpen,
+  Download,
+  ExternalLink,
+  PhoneCall,
+  QrCode,
+} from "lucide-react";
 import { useDemo } from "@/lib/store";
 import { enAlcance, unidadesEnAlcance } from "@/lib/sedes";
 import { useMontado } from "@/lib/montado";
@@ -101,7 +108,7 @@ export function RegistroVista() {
                 <span className="col-span-2 text-[12.5px] leading-snug text-muted-foreground sm:col-span-1">
                   {u.openTable
                     ? `${numero(reservas)} reservas y ${numero(sinReserva)} en lista de espera, del archivo de OpenTable`
-                    : `${numero(reservas)} reservas del call center y ${numero(sinReserva)} con el QR de la mesa`}
+                    : `${numero(reservas)} reservas del call center y ${numero(sinReserva)} sin reservación, con la hostess o el QR`}
                   {sinDatos > 0 && `. ${numero(sinDatos)} sin dejar datos`}
                 </span>
               </li>
@@ -152,6 +159,25 @@ export function RegistroVista() {
                     </span>
                   </span>
                 </Tile>
+              </li>
+              <li>
+                <Link
+                  href="/recepcion"
+                  className="block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
+                >
+                  <Tile className="flex items-start gap-3 hover:bg-muted">
+                    <IconoCaja>
+                      <DoorOpen />
+                    </IconoCaja>
+                    <span className="text-[13px] leading-snug">
+                      <span className="block text-[14px]">Recepción</span>
+                      <span className="text-muted-foreground">
+                        La hostess marca quién llegó y da de alta a quien llega
+                        sin reservar, desde una tablet en la entrada.
+                      </span>
+                    </span>
+                  </Tile>
+                </Link>
               </li>
               <li>
                 <Tile className="flex items-start gap-3">

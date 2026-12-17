@@ -29,7 +29,8 @@ export function ResumenClientesVista() {
       const o = r.cliente.origen;
       if (o === "opentable") c.opentable++;
       else if (o === "espera") c.espera++;
-      else if (o === "llamada" || o === "qr") c.plataforma++;
+      else if (o === "llamada" || o === "qr" || o === "recepcion")
+        c.plataforma++;
       else if (o === "silveri") c.silveri++;
       else c.redes++;
     }

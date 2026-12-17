@@ -2,6 +2,7 @@ import type { Rol } from "@/lib/data/grupo";
 import {
   CalendarHeart,
   CalendarRange,
+  DoorOpen,
   FileText,
   LayoutDashboard,
   LayoutGrid,
@@ -35,6 +36,12 @@ export const NAV: ItemNav[] = [
     corto: "Hoy",
     icono: CalendarHeart,
     roles: ["direccion", "hostess", "marketing"],
+  },
+  {
+    href: "/recepcion",
+    nombre: "Recepción",
+    icono: DoorOpen,
+    roles: ["direccion", "hostess"],
   },
   {
     href: "/clientes",
@@ -81,5 +88,7 @@ export const NAV: ItemNav[] = [
 ];
 
 export function inicioDeRol(rol: Rol) {
+  // La hostess abre en la recepción de su restaurante.
+  if (rol === "hostess") return "/recepcion";
   return NAV.find((n) => n.roles.includes(rol))?.href ?? "/hoy";
 }

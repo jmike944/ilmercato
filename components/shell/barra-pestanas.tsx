@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
 import { Ellipsis } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDemo } from "@/lib/store";
+import { useMontado } from "@/lib/montado";
 import { NAV, type ItemNav } from "./navegacion";
 import { useCuentasNav } from "./cuentas";
 
@@ -39,12 +39,13 @@ function BarraConRuta({ onMas }: { onMas: () => void }) {
 function Barra({ onMas, ruta }: { onMas: () => void; ruta: string | null }) {
   const { estado } = useDemo();
   const cuentas = useCuentasNav();
-  // Las cuentas dependen de lo guardado en el navegador: se muestran ya hidratado.
-  const [montado, setMontado] = useState(false);
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- solo marca que ya se hidrató
-  useEffect(() => setMontado(true), []);
+  // Las cuentas y el rol dependen de lo guardado en el navegador. Esta barra
+  // se hidrata después (va en un Suspense), cuando ya se leyó lo guardado: hasta
+  // entonces dibuja lo mismo que el servidor, el rol con el que abre la demo.
+  const montado = useMontado();
+  const rol = montado ? estado.rol : "direccion";
 
-  const nav = NAV.filter((n) => n.roles.includes(estado.rol));
+  const nav = NAV.filter((n) => n.roles.includes(rol));
   const pestanas = nav.slice(0, PESTANAS);
   const resto = nav.slice(PESTANAS);
   const enResto = ruta ? resto.some((n) => ruta.startsWith(n.href)) : false;

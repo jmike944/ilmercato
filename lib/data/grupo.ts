@@ -268,7 +268,7 @@ export type Rol =
 
 export const ROLES: { id: Rol; nombre: string; persona: string }[] = [
   { id: "direccion", nombre: "Dirección", persona: "Dirección general" },
-  { id: "hostess", nombre: "Hostess", persona: "Recepción Terraza Romana" },
+  { id: "hostess", nombre: "Hostess", persona: "Recepción del restaurante" },
   {
     id: "eventos",
     nombre: "Ventas de eventos",

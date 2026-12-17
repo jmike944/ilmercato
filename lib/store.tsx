@@ -31,7 +31,7 @@ import type {
   MenuCatalogo,
   Platillo,
 } from "./data/tipos";
-import type { Alcance, Rol, UnidadId } from "./data/grupo";
+import { UNIDAD, type Alcance, type Rol, type UnidadId } from "./data/grupo";
 import { filtrarPorSede } from "./sedes";
 import type {
   CanalAviso,
@@ -54,6 +54,8 @@ import type {
 } from "./data/tipos";
 // Google Calendar (simulado)
 import type { ModoCalendario } from "./data/tipos";
+// Recepción (hostess)
+import type { Interaccion, ReservaHoy } from "./data/tipos";
 import {
   indexarInteracciones,
   resumir,
@@ -212,6 +214,8 @@ interface Demo {
   // ── Unidades sin OpenTable ──
   /** Registra a un cliente por el call center o con el QR de la mesa */
   registrarCliente: (d: RegistroCliente) => Cliente;
+  /** La hostess marca si llegó una reserva de hoy (o lo deshace) */
+  llegadaReserva: (id: string, estado: ReservaHoy["estado"]) => void;
   // ─── Google Calendar (simulado) ───
   /** Conecta la cuenta de Google del grupo y sube los eventos */
   conectarCalendario: (cuenta: string) => void;
@@ -252,7 +256,8 @@ interface Demo {
 /** Lo que se captura de un cliente en una unidad sin OpenTable. */
 export interface RegistroCliente {
   unidad: UnidadId;
-  via: "llamada" | "qr";
+  /** Por teléfono al call center, con el QR de la mesa o con la hostess al llegar */
+  via: "llamada" | "qr" | "recepcion";
   nombre: string;
   telefono: string;
   personas: number;
@@ -957,7 +962,12 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       const t = ahora();
       const tel = soloDigitos(d.telefono);
       const existente = estado.clientes.find((c) => c.telefono === tel);
-      const lugar = d.via === "llamada" ? "Call center" : "QR de la mesa";
+      const lugar =
+        d.via === "llamada"
+          ? "Call center"
+          : d.via === "recepcion"
+            ? "Recepción"
+            : "QR de la mesa";
       const cliente: Cliente = existente
         ? {
             ...existente,
@@ -1003,7 +1013,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
               ].sort((a, b) => a.hora - b.hora)
             : e.reservas,
         espera:
-          d.via === "qr"
+          d.via !== "llamada"
             ? [
                 ...e.espera,
                 {
@@ -1019,6 +1029,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
                   estado: "sentado" as const,
                   sentadoEn: t,
                   consentimiento: d.acepta,
+                  via: d.via === "recepcion" ? "recepcion" : "qr",
                 },
               ]
             : e.espera,
@@ -1038,13 +1049,48 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
             detalle:
               d.via === "llamada"
                 ? "Reservó por el call center; quedó en la plataforma."
-                : "Llegó sin reservar y dejó sus datos con el QR de la mesa.",
+                : d.via === "recepcion"
+                  ? "Llegó sin reservar; la hostess lo registró al recibirlo."
+                  : "Llegó sin reservar y dejó sus datos con el QR de la mesa.",
           },
           ...e.interacciones,
         ],
       }));
       return cliente;
     },
+    llegadaReserva: (id, nuevo) =>
+      set((e) => {
+        const rv = e.reservas.find((x) => x.id === id);
+        if (!rv) return e;
+        // La visita (o la falta) queda en el perfil; «confirmada» la quita.
+        const clave = `ir-${id}`;
+        const sinOpenTable = !UNIDAD[rv.unidad].openTable;
+        const visita: Interaccion | null =
+          nuevo === "confirmada"
+            ? null
+            : {
+                id: clave,
+                clienteId: rv.clienteId,
+                fecha: rv.hora,
+                tipo: nuevo === "llego" ? "reserva" : "no-llego",
+                unidad: rv.unidad,
+                canal: sinOpenTable ? "llamada" : "opentable",
+                personas: rv.personas,
+                ocasion: rv.ocasion === "ninguna" ? undefined : rv.ocasion,
+                detalle:
+                  nuevo === "llego"
+                    ? "Llegó a su reservación; la hostess lo recibió."
+                    : "No se presentó a su reservación.",
+              };
+        const resto = e.interacciones.filter((i) => i.id !== clave);
+        return {
+          ...e,
+          reservas: e.reservas.map((x) =>
+            x.id === id ? { ...x, estado: nuevo } : x,
+          ),
+          interacciones: visita ? [visita, ...resto] : resto,
+        };
+      }),
     // ─── Google Calendar (simulado) ───
     conectarCalendario: (cuenta) =>
       set((e) => {
