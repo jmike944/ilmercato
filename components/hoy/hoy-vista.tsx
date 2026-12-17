@@ -3,10 +3,22 @@
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Check, FileSpreadsheet, Send, Upload } from "lucide-react";
+import {
+  Check,
+  ChevronRight,
+  FileSpreadsheet,
+  Send,
+  Upload,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDemo } from "@/lib/store";
-import { SEDES, nombreUnidad, UNIDAD, type UnidadId } from "@/lib/data/grupo";
+import {
+  RESTAURANTES,
+  SEDES,
+  nombreUnidad,
+  UNIDAD,
+  type UnidadId,
+} from "@/lib/data/grupo";
 import { diaLargo, hora } from "@/lib/formato";
 import { llenarPlantilla, primerNombre } from "@/lib/selectores";
 import {
@@ -16,6 +28,7 @@ import {
   motivo,
   previasA,
   visitasAyer,
+  type Lugar,
   type GrupoAyer,
   type Invitado,
   type Motivo,
@@ -26,7 +39,9 @@ import {
   Cifra,
   IconoCaja,
   Nota,
+  NombreUnidad,
   Panel,
+  PuntoUnidad,
   PanelHeader,
   Pildoras,
   Pill,
@@ -56,29 +71,31 @@ import {
 type Vista = "hoy" | "ayer";
 
 export function HoyVista() {
-  const { estado, reloj, resumenes } = useDemo();
+  const { estado, reloj, resumenes, verTodos } = useDemo();
   const unidad: UnidadId =
     estado.unidad === "silveri" ? "terraza-romana" : estado.unidad;
+  // Abre con todos los restaurantes; tocando el título se elige uno.
+  const lugar: Lugar = verTodos ? "todos" : unidad;
   const sede = SEDES.find((s) => s.id === UNIDAD[unidad].sede)!;
   const [vista, setVista] = useState<Vista>("hoy");
   const [cargaOT, setCargaOT] = useState(false);
 
-  const invitados = invitadosDeHoy(estado, unidad);
-  const grupos = gruposAyer(estado.interacciones, resumenes, unidad);
-  const ayer = visitasAyer(estado.interacciones, unidad);
+  const invitados = invitadosDeHoy(estado, lugar);
+  const ayer = visitasAyer(estado.interacciones, lugar);
 
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
         encima={
-          vista === "hoy"
-            ? `${diaLargo(reloj)}, ${sede.nombre}`
-            : `Ayer, ${diaLargo(INICIO_AYER).toLowerCase()}`
+          (vista === "hoy"
+            ? diaLargo(reloj)
+            : `Ayer, ${diaLargo(INICIO_AYER).toLowerCase()}`) +
+          (lugar === "todos" ? "" : `, ${sede.nombre}`)
         }
         titulo={
           <SelectorRestaurante
-            unidad={unidad}
-            cuentaDe={(u) => invitadosDeHoy(estado, u).length}
+            lugar={lugar}
+            cuentaDe={(l) => invitadosDeHoy(estado, l).length}
           />
         }
         pestanas={
@@ -111,18 +128,23 @@ export function HoyVista() {
 
       {vista === "hoy" ? (
         <Hoy
-          unidad={unidad}
+          lugar={lugar}
           invitados={invitados}
           totalAyer={new Set(ayer.map((i) => i.clienteId)).size}
         />
+      ) : lugar === "todos" ? (
+        <AyerTodos />
       ) : (
-        <Ayer unidad={unidad} grupos={grupos} />
+        <Ayer
+          unidad={unidad}
+          grupos={gruposAyer(estado.interacciones, resumenes, unidad)}
+        />
       )}
 
       <DialogoOpenTable
         abierto={cargaOT}
         onCerrar={() => setCargaOT(false)}
-        unidad={unidad}
+        lugar={lugar}
         reservas={invitados.filter((i) => !i.fuente.startsWith("Sin")).length}
         espera={invitados.filter((i) => i.fuente.startsWith("Sin")).length}
         conHistorial={
@@ -138,11 +160,11 @@ export function HoyVista() {
 // ─── Vienen hoy ──────────────────────────────────────────────────────────────
 
 function Hoy({
-  unidad,
+  lugar,
   invitados,
   totalAyer,
 }: {
-  unidad: UnidadId;
+  lugar: Lugar;
   invitados: Invitado[];
   totalAyer: number;
 }) {
@@ -172,8 +194,9 @@ function Hoy({
         <TarjetaClientesHoy filas={filas} totalAyer={totalAyer} reloj={reloj} />
         {listo ? (
           <Hallazgos
-            key={unidad}
+            key={lugar}
             filas={filas}
+            conRestaurante={lugar === "todos"}
             hechos={estado.acciones}
             onHacer={(f) => hacer(f.inv, f.m)}
           />
@@ -238,6 +261,11 @@ function Hoy({
                     {r?.cliente.nombre}
                   </Link>
                   <p className="text-[12px] text-muted-foreground">
+                    {lugar === "todos" && (
+                      <>
+                        <NombreUnidad unidad={inv.unidad} />,{" "}
+                      </>
+                    )}
                     {inv.personas} personas, {inv.fuente.toLowerCase()}
                   </p>
                   <div className="mt-2.5">
@@ -303,6 +331,11 @@ function Hoy({
                             {r?.cliente.nombre}
                           </Link>
                           <span className="block text-[12px] text-muted-foreground">
+                            {lugar === "todos" && (
+                              <>
+                                <NombreUnidad unidad={inv.unidad} />,{" "}
+                              </>
+                            )}
                             {inv.personas} personas, {inv.fuente.toLowerCase()}
                           </span>
                         </td>
@@ -442,6 +475,72 @@ function Ayer({ unidad, grupos }: { unidad: UnidadId; grupos: GrupoAyer[] }) {
   );
 }
 
+/** Ayer con todos los restaurantes: los seguimientos se mandan por restaurante, así que se elige uno. */
+function AyerTodos() {
+  const { estado, resumenes, setUnidad } = useDemo();
+  const filas = RESTAURANTES.map((u) => {
+    const clientes = new Set(
+      visitasAyer(estado.interacciones, u.id).map((i) => i.clienteId),
+    ).size;
+    const grupos = gruposAyer(estado.interacciones, resumenes, u.id);
+    const pendientes = grupos.filter(
+      (g) => !estado.seguimientos[`${u.id}:${g.clave}`],
+    ).length;
+    return { u, clientes, grupos: grupos.length, pendientes };
+  }).filter((f) => f.clientes > 0);
+
+  return (
+    <Panel className="px-0 sm:px-0">
+      <PanelHeader
+        className="px-5 sm:px-6"
+        title="Elige un restaurante para dar seguimiento"
+        count={`${filas.length} con clientes ayer`}
+      />
+      <p className="mt-1.5 px-5 text-[13px] leading-snug text-muted-foreground sm:px-6">
+        Cada mensaje lleva el nombre del restaurante donde comieron, así que los
+        seguimientos se mandan de uno en uno.
+      </p>
+      <ul className="mt-3 border-t">
+        {filas.map((f) => (
+          <li key={f.u.id} className="border-b last:border-0">
+            <button
+              type="button"
+              onClick={() => setUnidad(f.u.id)}
+              className="flex w-full items-center gap-3 px-5 py-3.5 text-left outline-none transition-colors hover:bg-tile focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:ring-inset sm:px-6"
+            >
+              <PuntoUnidad unidad={f.u.id} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px]">
+                  {nombreUnidad(f.u.id)}
+                </span>
+                <span className="block text-[12.5px] text-muted-foreground num">
+                  {f.clientes} {f.clientes === 1 ? "cliente" : "clientes"} ayer
+                </span>
+              </span>
+              {f.pendientes > 0 ? (
+                <Pill tono="talavera">
+                  {f.pendientes}{" "}
+                  {f.pendientes === 1
+                    ? "seguimiento por enviar"
+                    : "seguimientos por enviar"}
+                </Pill>
+              ) : (
+                <span className="text-[12.5px] text-muted-foreground">
+                  {f.grupos ? "Todo enviado" : "Nada por enviar"}
+                </span>
+              )}
+              <ChevronRight
+                className="size-4 shrink-0 text-muted-foreground"
+                aria-hidden
+              />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
 function TarjetaGrupo({ unidad, g }: { unidad: UnidadId; g: GrupoAyer }) {
   const { estado, resumenes, enviarSeguimiento } = useDemo();
   const clave = `${unidad}:${g.clave}`;
@@ -539,14 +638,14 @@ function TarjetaGrupo({ unidad, g }: { unidad: UnidadId; g: GrupoAyer }) {
 function DialogoOpenTable({
   abierto,
   onCerrar,
-  unidad,
+  lugar,
   reservas,
   espera,
   conHistorial,
 }: {
   abierto: boolean;
   onCerrar: () => void;
-  unidad: UnidadId;
+  lugar: Lugar;
   reservas: number;
   espera: number;
   conHistorial: number;
@@ -570,7 +669,9 @@ function DialogoOpenTable({
           </IconoCaja>
           <div className="min-w-0 flex-1">
             <p className="font-mono text-[12.5px]">
-              opentable-{UNIDAD[unidad].id}-17dic.csv
+              {lugar === "todos"
+                ? `${RESTAURANTES.length} archivos, uno por restaurante`
+                : `opentable-${UNIDAD[lugar].id}-17dic.csv`}
             </p>
             <p className="text-[12px] text-muted-foreground">
               Exportado de OpenTable hoy a las 6:00

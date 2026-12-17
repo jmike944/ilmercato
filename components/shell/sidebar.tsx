@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import {
@@ -16,18 +16,11 @@ import {
 import { cn } from "@/lib/utils";
 import { LogoIlMercato } from "@/components/marca/logo";
 import { useDemo } from "@/lib/store";
-import {
-  SEDES,
-  nombreUnidad,
-  unidadesDeSede,
-  type UnidadId,
-} from "@/lib/data/grupo";
+import { SEDES, unidadesDeSede } from "@/lib/data/grupo";
 import { AHORA, faltan, diaCorto } from "@/lib/formato";
-import { invitadosDeHoy } from "@/lib/hoy";
 import { useInstalar } from "@/lib/instalar";
 import { NAV } from "./navegacion";
 import { useCuentasNav } from "./cuentas";
-import { PuntoUnidad } from "@/components/kit";
 import { Switch } from "@/components/ui/switch";
 import {
   DropdownMenu,
@@ -56,8 +49,8 @@ export function Sidebar({
   /** "hoja": dentro de la hoja «Más» del celular, sin logo y con asa */
   variante?: "lateral" | "hoja";
 }) {
-  const router = useRouter();
-  const { estado, setSede, setUnidad, reiniciar } = useDemo();
+  const { estado, setSede, setUnidad, verTodos, setVerTodos, reiniciar } =
+    useDemo();
   const { resolvedTheme, setTheme } = useTheme();
   const [montado, setMontado] = useState(false);
   const [confirmar, setConfirmar] = useState(false);
@@ -65,9 +58,6 @@ export function Sidebar({
   useEffect(() => setMontado(true), []);
 
   const sede = SEDES.find((s) => s.id === estado.sede)!;
-  const unidades = unidadesDeSede(estado.sede);
-
-  const deHoy = (u: UnidadId) => invitadosDeHoy(estado, u).length;
 
   const cuentas = useCuentasNav();
 
@@ -127,6 +117,8 @@ export function Sidebar({
                   setSede(s.id);
                   const primera = unidadesDeSede(s.id)[0];
                   if (primera) setUnidad(primera.id);
+                  // Cambiar de sede no cambia si Clientes de hoy ve todos los restaurantes.
+                  setVerTodos(verTodos);
                 }}
               >
                 <span className="flex-1">
@@ -154,49 +146,8 @@ export function Sidebar({
         <NavConRuta nav={nav} cuentas={cuentas} onNavegar={onNavegar} />
       </Suspense>
 
-      <div className="flex min-h-0 flex-1 flex-col">
-        <p className="px-2.5 pt-1 pb-1.5 text-[12px] text-muted-foreground">
-          Restaurantes
-        </p>
-        <ul className="-mx-1 flex flex-col gap-0.5 overflow-y-auto px-1">
-          {unidades
-            .filter((u) => u.id !== "silveri")
-            .map((u) => {
-              const activo = u.id === estado.unidad;
-              const n = deHoy(u.id);
-              return (
-                <li key={u.id}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setUnidad(u.id);
-                      onNavegar?.();
-                      router.push("/hoy");
-                    }}
-                    className={cn(
-                      "flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13.5px] outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/40",
-                      activo
-                        ? "bg-sidebar-accent"
-                        : "hover:bg-sidebar-accent/70",
-                    )}
-                  >
-                    <PuntoUnidad unidad={u.id} />
-                    <span className="flex-1 truncate">
-                      {nombreUnidad(u.id)}
-                    </span>
-                    <span className="text-[11.5px] text-muted-foreground num">
-                      {n
-                        ? `${n} hoy`
-                        : u.propiedad === "operada"
-                          ? "operada"
-                          : ""}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-        </ul>
-      </div>
+      {/* Empuja lo de abajo al fondo del menú lateral */}
+      <div className="flex-1" aria-hidden />
 
       {proximo && (
         <Link
