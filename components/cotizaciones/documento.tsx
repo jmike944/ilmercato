@@ -1,3 +1,4 @@
+import { LogoIlMercato } from "@/components/marca/logo";
 import type { Cliente, Cotizacion } from "@/lib/data/tipos";
 import {
   SERVICIOS,
@@ -43,13 +44,8 @@ export function DocumentoCotizacion({
             </>
           ) : (
             <>
-              <p
-                className="display text-[30px] leading-none"
-                style={{ color: "#2f4fb3" }}
-              >
-                Il Mercato
-              </p>
-              <p className="mt-1.5 text-[12px] text-[#6b6e76]">
+              <LogoIlMercato className="h-[52px] text-[#1f2a44]" />
+              <p className="mt-2.5 text-[12px] text-[#6b6e76]">
                 Eventos en los restaurantes de Grupo Il Mercato, Saltillo,
                 Coahuila
               </p>

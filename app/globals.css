@@ -17,8 +17,8 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist);
   --font-mono: var(--font-geist-mono);
-  --font-display: var(--font-bricolage);
-  --font-heading: var(--font-bricolage);
+  --font-display: var(--font-questrial);
+  --font-heading: var(--font-questrial);
 
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
@@ -167,14 +167,11 @@
   .num {
     font-variant-numeric: tabular-nums;
   }
-  /* Cifras y títulos grandes: Bricolage ligera, un poco condensada. */
+  /* Cifras y títulos grandes: Questrial, la geométrica que más se parece al logo. */
   .display {
     font-family: var(--font-display);
-    font-weight: 300;
-    font-variation-settings:
-      "wdth" 88,
-      "opsz" 72;
-    letter-spacing: -0.02em;
+    font-weight: 400;
+    letter-spacing: -0.01em;
   }
   ::selection {
     background: var(--talavera-soft);

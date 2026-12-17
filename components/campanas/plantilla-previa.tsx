@@ -2,6 +2,7 @@
 
 import { BadgeCheck, CornerUpLeft, ExternalLink, Phone } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { LogoIlMercato } from "@/components/marca/logo";
 import { llenar, type Miembro } from "@/lib/listas";
 import { colorMarca, nombreMarca } from "@/lib/plantillas";
 import type {
@@ -69,9 +70,13 @@ export function CorreoPrevio({
         <p className="mb-1.5 text-[12px] text-muted-foreground">Abierto</p>
         <div className="overflow-hidden rounded-xl border border-[#e2e2dc] bg-white text-[#1b1d22]">
           <div className="px-6 py-4" style={{ background: color }}>
-            <p className="display text-[20px] leading-none text-white">
-              {marca}
-            </p>
+            {p.marca === "grupo" ? (
+              <LogoIlMercato className="h-9 text-white" />
+            ) : (
+              <p className="display text-[20px] leading-none text-white">
+                {marca}
+              </p>
+            )}
           </div>
           <div className="px-6 pt-6 pb-5">
             {p.titulo.trim() && (

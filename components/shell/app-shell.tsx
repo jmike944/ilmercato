@@ -7,7 +7,8 @@ import { useDemo } from "@/lib/store";
 import { ROLES } from "@/lib/data/grupo";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { Marca, Sidebar } from "./sidebar";
+import { LogoIlMercato } from "@/components/marca/logo";
+import { Sidebar } from "./sidebar";
 import { NAV, inicioDeRol } from "./navegacion";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -21,10 +22,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="mb-2 flex items-center justify-between rounded-2xl border bg-sidebar px-3 py-2 lg:hidden">
-          <span className="flex items-center gap-2">
-            <Marca className="size-6" />
-            <span className="display text-[18px]">Il Mercato</span>
-          </span>
+          <LogoIlMercato
+            leyenda={false}
+            barras={false}
+            className="ml-1 h-[13px]"
+          />
           <Button
             variant="outline"
             size="icon"
