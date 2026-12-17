@@ -2,7 +2,7 @@
 // La operación de mesas (reservar, lista de espera, sentar) vive en OpenTable;
 // aquí solo se lee lo que trae su archivo y se actúa con el cliente.
 
-import { nombreUnidad, type UnidadId } from "./data/grupo";
+import { UNIDAD, nombreUnidad, type UnidadId } from "./data/grupo";
 import type { Cliente, DemoState, Interaccion, Ocasion } from "./data/tipos";
 import {
   AHORA,
@@ -14,6 +14,7 @@ import {
   inicioDelDia,
 } from "./formato";
 import { primerNombre, type ResumenCliente } from "./selectores";
+import { gerenteEnTurno } from "./avisos";
 
 export const INICIO_HOY = inicioDelDia(AHORA);
 export const INICIO_AYER = dias(-1, INICIO_HOY);
@@ -30,9 +31,9 @@ export interface Invitado {
   unidad: UnidadId;
   hora: number;
   personas: number;
-  /** Cómo entró a OpenTable */
+  /** Cómo entró: OpenTable, o el call center y el QR de la mesa donde no hay OpenTable */
   fuente: string;
-  /** Lo que dice OpenTable de su mesa, solo lectura */
+  /** Lo que dice OpenTable de su mesa, solo lectura; sin OpenTable, lo registrado */
   situacion: string;
   sinMesa: "no-llego" | "se-fue" | null;
   ocasion: Ocasion;
@@ -54,7 +55,8 @@ export interface Motivo {
   etiqueta: string;
   tono: Tono;
   texto: string;
-  accion?: { boton: string; hecho: string; aviso: string };
+  /** para: quién del equipo recibe el aviso (coordinador o gerente en turno) */
+  accion?: { boton: string; hecho: string; aviso: string; para?: string };
 }
 
 export function invitadosDeHoy(
@@ -69,8 +71,9 @@ export function invitadosDeHoy(
       unidad: r.unidad,
       hora: r.hora,
       personas: r.personas,
-      fuente:
-        r.origen === "Call center"
+      fuente: !UNIDAD[r.unidad].openTable
+        ? "Reservó por el call center, capturada en la plataforma"
+        : r.origen === "Call center"
           ? "Reservó por el call center"
           : "Reservó en línea",
       situacion:
@@ -90,9 +93,12 @@ export function invitadosDeHoy(
       unidad: w.unidad,
       hora: w.llegada,
       personas: w.personas,
-      fuente: "Sin reservación, lista de espera",
-      situacion:
-        w.estado === "sentado"
+      fuente: UNIDAD[w.unidad].openTable
+        ? "Sin reservación, lista de espera"
+        : "Sin reservación, dejó sus datos con el QR de la mesa",
+      situacion: !UNIDAD[w.unidad].openTable
+        ? "En su mesa"
+        : w.estado === "sentado"
           ? "Sentado"
           : w.estado === "se-fue"
             ? "Se fue sin mesa"
@@ -120,7 +126,11 @@ export function motivo(
   const evento = eventoConfirmado(estado, inv.clienteId);
 
   if (evento) {
-    const coordina = estado.eventos[evento.id]?.coordinador ?? "El coordinador";
+    const asignado = estado.eventos[evento.id]?.coordinador;
+    const coordina =
+      asignado && asignado !== "Sin asignar"
+        ? asignado
+        : gerenteEnTurno(inv.unidad);
     return {
       clave: "evento",
       prioridad: 1,
@@ -130,13 +140,15 @@ export function motivo(
       accion: inv.sinMesa
         ? {
             boton: "Avisar al coordinador",
-            hecho: "El coordinador le va a llamar",
+            hecho: `${primerNombre(coordina)} le va a llamar`,
             aviso: `${coordina} tiene la nota: llamar a ${nombre}.`,
+            para: coordina,
           }
         : {
             boton: "Avisar al coordinador",
-            hecho: "El coordinador ya sabe que viene",
+            hecho: `${primerNombre(coordina)} ya sabe que viene`,
             aviso: `${coordina} sabe que ${nombre} llega a las ${hora(inv.hora)}.`,
+            para: coordina,
           },
     };
   }
@@ -156,8 +168,9 @@ export function motivo(
         : `Su ${palabra} es ${faltan(fecha!.ms)}.`,
       accion: {
         boton: "Preparar detalle",
-        hecho: "Gerencia prepara un detalle",
-        aviso: `El gerente en turno tiene la nota: detalle de ${palabra} para ${nombre}.`,
+        hecho: `${primerNombre(gerenteEnTurno(inv.unidad))} prepara un detalle`,
+        aviso: `${gerenteEnTurno(inv.unidad)}, gerente en turno, tiene la nota: detalle de ${palabra} para ${nombre}.`,
+        para: gerenteEnTurno(inv.unidad),
       },
     };
   }
@@ -196,8 +209,9 @@ export function motivo(
       texto: `Vuelve después de ${meses} meses. La última vez fue a ${nombreUnidad(previas[0].unidad)}.`,
       accion: {
         boton: "Darle la bienvenida",
-        hecho: "Bienvenida anotada",
-        aviso: `El gerente en turno pasará a saludar a ${nombre}.`,
+        hecho: `${primerNombre(gerenteEnTurno(inv.unidad))} pasará a saludar`,
+        aviso: `${gerenteEnTurno(inv.unidad)}, gerente en turno, pasará a saludar a ${nombre}.`,
+        para: gerenteEnTurno(inv.unidad),
       },
     };
   }

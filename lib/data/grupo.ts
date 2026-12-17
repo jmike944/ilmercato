@@ -44,6 +44,12 @@ export interface Unidad {
   /** Propia del grupo u operada para un tercero (Barrica de Fuego). */
   propiedad: "propia" | "operada";
   mesas: number;
+  /**
+   * Tiene OpenTable contratado. Solo Terraza Romana, Il Giardino, El Álamo y
+   * La Cantina (dicho por Il Mercato). Por confirmar: la Terraza Romana del centro.
+   * Las demás registran a sus clientes en la plataforma (call center y QR de mesa).
+   */
+  openTable: boolean;
 }
 
 export interface Sede {
@@ -128,6 +134,7 @@ export const UNIDADES: Unidad[] = [
     marca: "terraza-romana",
     sede: "principal",
     propiedad: "propia",
+    openTable: true,
     mesas: 42,
   },
   {
@@ -135,6 +142,7 @@ export const UNIDADES: Unidad[] = [
     marca: "il-giardino",
     sede: "principal",
     propiedad: "propia",
+    openTable: true,
     mesas: 28,
   },
   {
@@ -142,6 +150,7 @@ export const UNIDADES: Unidad[] = [
     marca: "il-conde",
     sede: "principal",
     propiedad: "propia",
+    openTable: false,
     mesas: 30,
   },
   {
@@ -149,6 +158,7 @@ export const UNIDADES: Unidad[] = [
     marca: "il-baco",
     sede: "principal",
     propiedad: "propia",
+    openTable: false,
     mesas: 22,
   },
   {
@@ -156,6 +166,7 @@ export const UNIDADES: Unidad[] = [
     marca: "el-alamo",
     sede: "principal",
     propiedad: "propia",
+    openTable: true,
     mesas: 26,
   },
   {
@@ -163,6 +174,7 @@ export const UNIDADES: Unidad[] = [
     marca: "hugos-la-huerta",
     sede: "principal",
     propiedad: "propia",
+    openTable: false,
     mesas: 24,
   },
   {
@@ -170,6 +182,7 @@ export const UNIDADES: Unidad[] = [
     marca: "la-cantina",
     sede: "principal",
     propiedad: "propia",
+    openTable: true,
     mesas: 18,
   },
   {
@@ -177,6 +190,7 @@ export const UNIDADES: Unidad[] = [
     marca: "cafeteria",
     sede: "principal",
     propiedad: "propia",
+    openTable: false,
     mesas: 14,
   },
   {
@@ -184,6 +198,7 @@ export const UNIDADES: Unidad[] = [
     marca: "terraza-romana",
     sede: "centro",
     propiedad: "propia",
+    openTable: false,
     mesas: 20,
   },
   {
@@ -191,6 +206,7 @@ export const UNIDADES: Unidad[] = [
     marca: "il-conde",
     sede: "centro",
     propiedad: "propia",
+    openTable: false,
     mesas: 16,
   },
   {
@@ -198,6 +214,7 @@ export const UNIDADES: Unidad[] = [
     marca: "barrica-de-fuego",
     sede: "parras",
     propiedad: "operada",
+    openTable: false,
     mesas: 20,
   },
   {
@@ -205,6 +222,7 @@ export const UNIDADES: Unidad[] = [
     marca: "silveri",
     sede: "catering",
     propiedad: "propia",
+    openTable: false,
     mesas: 0,
   },
 ];

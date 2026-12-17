@@ -24,11 +24,12 @@ export function ResumenClientesVista() {
   const todos = useMemo(() => [...resumenes.values()], [resumenes]);
 
   const origen = useMemo(() => {
-    const c = { opentable: 0, espera: 0, silveri: 0, redes: 0 };
+    const c = { opentable: 0, espera: 0, plataforma: 0, silveri: 0, redes: 0 };
     for (const r of todos) {
       const o = r.cliente.origen;
       if (o === "opentable") c.opentable++;
       else if (o === "espera") c.espera++;
+      else if (o === "llamada" || o === "qr") c.plataforma++;
       else if (o === "silveri") c.silveri++;
       else c.redes++;
     }
@@ -101,6 +102,11 @@ export function ResumenClientesVista() {
                   valor: origen.espera,
                   color: "var(--albahaca)",
                   etiqueta: "Lista de espera",
+                },
+                {
+                  valor: origen.plataforma,
+                  color: "var(--azafran)",
+                  etiqueta: "Call center y QR, sin OpenTable",
                 },
                 {
                   valor: origen.silveri,

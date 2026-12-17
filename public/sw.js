@@ -2,7 +2,7 @@
 // Guarda lo que ya se abrió para que la app arranque sin red.
 // Los datos de la demo viven en el navegador (localStorage), así que no hay nada más que sincronizar.
 
-const VERSION = "il-mercato-v1";
+const VERSION = "il-mercato-v2";
 const PAGINAS = `${VERSION}-paginas`;
 const ESTATICOS = `${VERSION}-estaticos`;
 
@@ -10,7 +10,7 @@ self.addEventListener("install", (evento) => {
   evento.waitUntil(
     caches
       .open(PAGINAS)
-      .then((cache) => cache.add("/hoy"))
+      .then((cache) => cache.addAll(["/", "/grupo", "/hoy"]))
       .catch(() => undefined)
       .then(() => self.skipWaiting()),
   );

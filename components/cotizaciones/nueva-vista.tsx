@@ -1,27 +1,46 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { FilePlus2, Search, X } from "lucide-react";
+import { FilePlus2, Save, Search, TriangleAlert, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDemo } from "@/lib/store";
 import {
   EXTRAS,
   LUGARES,
-  PAQUETES,
   SERVICIOS,
-  SIN_MENU,
   TIPOS_EVENTO,
-  armarConceptos,
+  organiza,
   totales,
   type DondeId,
   type ExtraId,
   type Organiza,
-  type PaqueteId,
   type Servicio,
 } from "@/lib/data/catalogo";
-import type { TipoEvento } from "@/lib/data/tipos";
+import type {
+  Cotizacion,
+  DatosCotizacion,
+  OpcionMenu,
+  PlatilloSuelto,
+  TipoEvento,
+} from "@/lib/data/tipos";
+import {
+  conceptosDe,
+  datosDe,
+  esLineaMenu,
+  extrasDe,
+  letra,
+  opcionDesdeMenu,
+  opcionesDe,
+  paqueteDe,
+  pagosFacturados,
+  precioOpcion,
+  resumenCambios,
+  versionActual,
+} from "@/lib/cotizaciones";
+import { controlDe, pagosDe } from "@/lib/eventos";
 import {
   AHORA,
   dias,
@@ -31,9 +50,11 @@ import {
   partes,
   telefono,
 } from "@/lib/formato";
-import { Avatar, Nota, Panel, PanelHeader, Pildoras } from "@/components/kit";
+import { Avatar, Nota, Panel, PanelHeader, Pildoras, Vacio } from "@/components/kit";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
+import Cargando from "@/app/(app)/loading";
+import { EditorMenus, EditorSueltos } from "./menu-editor";
 
 const campo =
   "h-11 w-full rounded-xl border bg-card px-3.5 text-[15px] outline-none placeholder:text-muted-foreground focus-visible:border-talavera focus-visible:ring-3 focus-visible:ring-talavera/20";
@@ -69,33 +90,84 @@ function aInput(ms: number) {
   return `${p.anio}-${String(p.mes + 1).padStart(2, "0")}-${String(p.dia).padStart(2, "0")}`;
 }
 
-export function NuevaCotizacionVista({
+export function NuevaCotizacionVista(props: {
+  clienteInicial?: string;
+  tipoInicial?: string;
+}) {
+  // El catálogo vive en el navegador: hay que leerlo antes de llenar el formulario.
+  const { listo } = useDemo();
+  if (!listo) return <Cargando />;
+  return <FormularioCotizacion {...props} />;
+}
+
+export function EditarCotizacionVista({ id }: { id: string }) {
+  const { estado, listo } = useDemo();
+  if (!listo) return <Cargando />;
+  const q = estado.cotizaciones.find((x) => x.id === id);
+  if (!q)
+    return (
+      <div className="mx-auto mt-24 max-w-md">
+        <Vacio
+          titulo="No encontramos esta cotización"
+          accion={
+            <Link
+              href="/cotizaciones"
+              className="text-[13px] text-talavera-ink hover:underline"
+            >
+              Volver a cotizaciones
+            </Link>
+          }
+        />
+      </div>
+    );
+  return <FormularioCotizacion key={q.id} q={q} />;
+}
+
+/** Formulario de cotización: para crear una nueva o guardar una versión nueva. */
+function FormularioCotizacion({
+  q,
   clienteInicial,
   tipoInicial,
 }: {
+  q?: Cotizacion;
   clienteInicial?: string;
   tipoInicial?: string;
 }) {
   const router = useRouter();
-  const { estado, crearCliente, crearCotizacion } = useDemo();
+  const { estado, crearCliente, crearCotizacion, editarCotizacion } =
+    useDemo();
   const [clienteId, setClienteId] = useState<string | null>(
-    clienteInicial ?? null,
+    q?.clienteId ?? clienteInicial ?? null,
   );
   const [busqueda, setBusqueda] = useState("");
   const [nuevoNombre, setNuevoNombre] = useState("");
   const [nuevoTel, setNuevoTel] = useState("");
   const [tipo, setTipo] = useState<TipoEvento>(
-    tipoInicial && tipoInicial in TIPOS_EVENTO
-      ? (tipoInicial as TipoEvento)
-      : "boda",
+    q?.tipo ??
+      (tipoInicial && tipoInicial in TIPOS_EVENTO
+        ? (tipoInicial as TipoEvento)
+        : "boda"),
   );
-  const [fecha, setFecha] = useState(aInput(dias(90, AHORA)));
-  const [invitados, setInvitados] = useState(120);
-  const [quien, setQuien] = useState<Organiza>("il-mercato");
-  const [lugar, setLugar] = useState(LUGARES[0].nombre);
-  const [paquete, setPaquete] = useState<PaqueteId | null>("italiano");
-  const [extras, setExtras] = useState<ExtraId[]>(["barra", "mobiliario"]);
-  const [anticipo, setAnticipo] = useState(0.3);
+  const [fecha, setFecha] = useState(aInput(q?.fechaEvento ?? dias(90, AHORA)));
+  const [invitados, setInvitados] = useState(q?.invitados ?? 120);
+  const [quien, setQuien] = useState<Organiza>(
+    q ? organiza(q.lugar) : "il-mercato",
+  );
+  const [lugar, setLugar] = useState(q?.lugar ?? LUGARES[0].nombre);
+  const [opciones, setOpciones] = useState<OpcionMenu[]>(() => {
+    if (q) return opcionesDe(q);
+    const m =
+      estado.catalogo.menus.find((x) => x.id === "italiano") ??
+      estado.catalogo.menus[0];
+    return m ? [opcionDesdeMenu(m, estado.catalogo.platillos)] : [];
+  });
+  const [elegida, setElegida] = useState<number | undefined>(q?.menuElegido);
+  const [sueltos, setSueltos] = useState<PlatilloSuelto[]>(q?.sueltos ?? []);
+  const [extras, setExtras] = useState<ExtraId[]>(
+    q ? extrasDe(q.conceptos) : ["barra", "mobiliario"],
+  );
+  const [anticipo, setAnticipo] = useState(q?.anticipoPct ?? 0.3);
+  const [nota, setNota] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const cliente = estado.clientes.find((c) => c.id === clienteId);
@@ -113,11 +185,97 @@ export function NuevaCotizacionVista({
   }, [busqueda, estado.clientes]);
 
   const destino = LUGARES.find((l) => l.nombre === lugar)?.destino;
-  const conceptos = armarConceptos(paquete, extras, Math.max(0, invitados));
+  const inv = Math.max(0, invitados);
+  const conElegida = opciones.length > 1 ? elegida : undefined;
+  const conceptos = conceptosDe({
+    opciones,
+    elegida: conElegida,
+    sueltos,
+    extras,
+    invitados: inv,
+  });
   const t = totales(conceptos, anticipo);
+  const porElegir = opciones.length > 1 && conElegida == null;
+  const otros = conceptos.filter((c) => !esLineaMenu(c));
+  const porOpcion = opciones.map((o, i) => ({
+    letra: letra(i),
+    nombre: o.nombre,
+    precio: precioOpcion(o),
+    ...totales(
+      [
+        { concepto: "menú", cantidad: inv, precio: precioOpcion(o) },
+        ...otros,
+      ],
+      anticipo,
+    ),
+  }));
+
   const apellido =
     (cliente?.nombre ?? nuevoNombre).trim().split(/\s+/)[1] ?? "";
-  const titulo = `${TIPOS_EVENTO[tipo]}${apellido ? ` ${apellido}` : ""}`;
+  const titulo =
+    q && tipo === q.tipo
+      ? q.titulo
+      : `${TIPOS_EVENTO[tipo]}${apellido ? ` ${apellido}` : ""}`;
+
+  // Al editar: lo que ya pagó no cambia y el saldo se recalcula con el total nuevo.
+  const control = q ? controlDe(estado, q) : null;
+  const conAnticipo = !!q?.historial.some((h) => h.etapa === "anticipo");
+  const proyectado =
+    q && control
+      ? pagosDe(
+          {
+            ...q,
+            conceptos,
+            anticipoPagado: conAnticipo
+              ? (q.anticipoPagado ??
+                totales(q.conceptos, q.anticipoPct).anticipo)
+              : undefined,
+          },
+          control,
+        )
+      : null;
+  const facturados = q && control ? pagosFacturados(q, control) : [];
+  const siguiente = q ? versionActual(q).n + 1 : 1;
+
+  // Al editar se respeta la hora del evento; al crear, 19:00.
+  const fechaMs = (() => {
+    if (!fecha) return q?.fechaEvento ?? AHORA;
+    const [y, m, d] = fecha.split("-").map(Number);
+    const h = q ? partes(q.fechaEvento) : null;
+    return local(y, m - 1, d, h?.hora ?? 19, h?.minuto ?? 0);
+  })();
+  const l = LUGARES.find((x) => x.nombre === lugar)!;
+  const datos: DatosCotizacion = {
+    tipo,
+    titulo,
+    unidad: l.unidad,
+    lugar: l.nombre,
+    fechaEvento: fechaMs,
+    invitados,
+    paquete: paqueteDe(opciones, conElegida),
+    conceptos,
+    anticipoPct: anticipo,
+    menus: opciones,
+    menuElegido: conElegida,
+    sueltos,
+  };
+  const resumenAuto = q ? resumenCambios(datosDe(q), datos) : "";
+
+  function datosNuevos(): DatosCotizacion | null {
+    if (!fecha) {
+      setError("Elige la fecha del evento.");
+      return null;
+    }
+    if (invitados < 10) {
+      setError("Escribe cuántos invitados son (mínimo 10).");
+      return null;
+    }
+    if (!opciones.length && !extras.length && !sueltos.length) {
+      setError("Elige un menú, un platillo o al menos un servicio.");
+      return null;
+    }
+    return datos;
+  }
 
   function crear() {
     if (
@@ -127,43 +285,51 @@ export function NuevaCotizacionVista({
       return setError(
         "Elige un cliente o escribe nombre y teléfono de 10 dígitos.",
       );
-    if (!fecha) return setError("Elige la fecha del evento.");
-    if (invitados < 10)
-      return setError("Escribe cuántos invitados son (mínimo 10).");
-    if (!paquete && extras.length === 0)
-      return setError("Elige un menú o al menos un servicio.");
+    const listos = datosNuevos();
+    if (!listos) return;
     setError(null);
     const c = cliente ?? crearCliente(nuevoNombre, nuevoTel);
-    const [y, m, d] = fecha.split("-").map(Number);
-    const l = LUGARES.find((x) => x.nombre === lugar)!;
-    const q = crearCotizacion({
-      clienteId: c.id,
-      tipo,
-      titulo,
-      unidad: l.unidad,
-      lugar: l.nombre,
-      fechaEvento: local(y, m - 1, d, 19),
-      invitados,
-      paquete: PAQUETES.find((p) => p.id === paquete)?.nombre ?? SIN_MENU,
-      conceptos,
-      anticipoPct: anticipo,
-    });
-    toast.success(`Cotización ${q.folio} creada`, {
+    const nueva = crearCotizacion({ ...listos, clienteId: c.id });
+    toast.success(`Cotización ${nueva.folio} creada`, {
       description:
-        "Ya está en el pipeline como solicitada. Descárgala en PDF o muévela a enviada.",
+        "Ya está en el pipeline como solicitada. Mándala por WhatsApp o descárgala en PDF.",
+    });
+    router.push(`/cotizaciones/${nueva.id}`);
+  }
+
+  function guardarVersion() {
+    if (!q) return;
+    const listos = datosNuevos();
+    if (!listos) return;
+    if (!resumenAuto && !nota.trim())
+      return setError("Todavía no cambias nada de la cotización.");
+    setError(null);
+    editarCotizacion(q.id, listos, nota.trim() || resumenAuto);
+    toast.success(`${q.folio}: versión ${siguiente} guardada`, {
+      description:
+        "El cliente ve siempre la versión más reciente. Mándasela por WhatsApp desde la cotización.",
     });
     router.push(`/cotizaciones/${q.id}`);
   }
 
+
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        volver="/cotizaciones"
-        migas={[
-          { nombre: "Cotizaciones", href: "/cotizaciones" },
-          { nombre: "Nueva" },
-        ]}
-        titulo="Nueva cotización"
+        volver={q ? `/cotizaciones/${q.id}` : "/cotizaciones"}
+        migas={
+          q
+            ? [
+                { nombre: "Cotizaciones", href: "/cotizaciones" },
+                { nombre: q.folio, href: `/cotizaciones/${q.id}` },
+                { nombre: "Editar" },
+              ]
+            : [
+                { nombre: "Cotizaciones", href: "/cotizaciones" },
+                { nombre: "Nueva" },
+              ]
+        }
+        titulo={q ? `Editar ${q.folio}` : "Nueva cotización"}
       />
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
@@ -179,14 +345,16 @@ export function NuevaCotizacionVista({
                     {telefono(cliente.telefono)}
                   </span>
                 </span>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Quitar cliente"
-                  onClick={() => setClienteId(null)}
-                >
-                  <X />
-                </Button>
+                {!q && (
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Quitar cliente"
+                    onClick={() => setClienteId(null)}
+                  >
+                    <X />
+                  </Button>
+                )}
               </div>
             ) : (
               <div className="mt-4 flex flex-col gap-4">
@@ -337,59 +505,29 @@ export function NuevaCotizacionVista({
             </fieldset>
           </Panel>
 
+          <EditorMenus
+            opciones={opciones}
+            onOpciones={setOpciones}
+            elegida={elegida}
+            onElegida={setElegida}
+          />
+
+          <EditorSueltos
+            sueltos={sueltos}
+            onSueltos={setSueltos}
+            invitados={inv}
+          />
+
           <Panel>
             <PanelHeader
-              title="Menú y servicios"
+              title="Servicios"
               right={
                 <span className="text-[12.5px] text-muted-foreground">
                   Se puede cotizar solo bebidas, coctelería o postres
                 </span>
               }
             />
-            <div
-              className="mt-4 grid gap-2.5 sm:grid-cols-2"
-              role="radiogroup"
-              aria-label="Paquete"
-            >
-              {PAQUETES.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={paquete === p.id}
-                  onClick={() => setPaquete(p.id)}
-                  className={cn(
-                    "flex flex-col items-start gap-1 rounded-xl border p-3.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
-                    paquete === p.id
-                      ? "border-talavera bg-talavera-soft"
-                      : "bg-card hover:bg-muted",
-                  )}
-                >
-                  <span className="text-[14px]">{p.nombre}</span>
-                  <span className="num text-[12.5px] text-muted-foreground">
-                    {dinero(p.precio)} por persona
-                  </span>
-                </button>
-              ))}
-              <button
-                type="button"
-                role="radio"
-                aria-checked={paquete === null}
-                onClick={() => setPaquete(null)}
-                className={cn(
-                  "flex flex-col items-start gap-1 rounded-xl border border-dashed p-3.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
-                  paquete === null
-                    ? "border-solid border-talavera bg-talavera-soft"
-                    : "bg-card hover:bg-muted",
-                )}
-              >
-                <span className="text-[14px]">Sin menú</span>
-                <span className="text-[12.5px] text-muted-foreground">
-                  Solo bebidas, coctelería o postres
-                </span>
-              </button>
-            </div>
-            <div className="mt-5 flex flex-col gap-4">
+            <div className="mt-4 flex flex-col gap-4">
               {GRUPOS_EXTRAS.map((g) => (
                 <fieldset key={g}>
                   <legend className="mb-2 text-[13px] text-muted-foreground">
@@ -418,7 +556,7 @@ export function NuevaCotizacionVista({
                               className="size-4 accent-[var(--talavera)]"
                             />
                             <span className="flex-1">{x.nombre}</span>
-                            <span className="num text-muted-foreground">
+                            <span className="num text-right text-muted-foreground">
                               {dinero(x.precio)}
                               {x.porPersona ? " por persona" : ""}
                             </span>
@@ -442,69 +580,157 @@ export function NuevaCotizacionVista({
             <ul className="mt-4 flex flex-col gap-2 text-[13px]">
               {conceptos.map((c, i) => (
                 <li key={i} className="flex justify-between gap-3">
-                  <span className="text-muted-foreground">{c.concepto}</span>
+                  <span className="text-muted-foreground">
+                    {porElegir && esLineaMenu(c)
+                      ? `Menú, según la opción que elija (${opciones.length})`
+                      : c.concepto}
+                  </span>
                   <span className="num shrink-0">
-                    {dinero(c.cantidad * c.precio)}
+                    {porElegir && esLineaMenu(c)
+                      ? "–"
+                      : dinero(c.cantidad * c.precio)}
                   </span>
                 </li>
               ))}
             </ul>
-            <dl className="mt-4 flex flex-col gap-1.5 border-t pt-3 text-[13px]">
-              <div className="flex justify-between">
-                <dt className="text-muted-foreground">Subtotal</dt>
-                <dd className="num">{dinero(t.subtotal)}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-muted-foreground">IVA 16%</dt>
-                <dd className="num">{dinero(t.iva)}</dd>
-              </div>
-              <div className="flex items-baseline justify-between pt-1">
-                <dt>Total</dt>
-                <dd className="display num text-[32px] leading-none">
-                  {dinero(t.total)}
-                </dd>
-              </div>
-            </dl>
-            <fieldset className="mt-4">
-              <legend className="mb-2 text-[13px]">
-                Anticipo para apartar la fecha
-              </legend>
-              <div className="flex gap-1.5">
-                {[0.3, 0.5].map((a) => (
-                  <button
-                    key={a}
-                    type="button"
-                    aria-pressed={anticipo === a}
-                    onClick={() => setAnticipo(a)}
-                    className={cn(
-                      "h-9 flex-1 rounded-full border text-[13px] outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
-                      anticipo === a
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "bg-card hover:bg-muted",
-                    )}
+            {porElegir ? (
+              <ul className="mt-4 flex flex-col gap-2 border-t pt-3 text-[13px]">
+                {porOpcion.map((o) => (
+                  <li
+                    key={o.letra}
+                    className="flex items-baseline justify-between gap-3"
                   >
-                    {a * 100}%, {dinero(Math.round(t.total * a))}
-                  </button>
+                    <span className="min-w-0">
+                      Total con la opción {o.letra}
+                      <span className="block truncate text-[12px] text-muted-foreground">
+                        {o.nombre}, {dinero(o.precio)} por persona
+                      </span>
+                    </span>
+                    <span className="display num shrink-0 text-[22px] leading-none">
+                      {dinero(o.total)}
+                    </span>
+                  </li>
                 ))}
+              </ul>
+            ) : (
+              <dl className="mt-4 flex flex-col gap-1.5 border-t pt-3 text-[13px]">
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">Subtotal</dt>
+                  <dd className="num">{dinero(t.subtotal)}</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">IVA 16%</dt>
+                  <dd className="num">{dinero(t.iva)}</dd>
+                </div>
+                <div className="flex items-baseline justify-between pt-1">
+                  <dt>Total</dt>
+                  <dd className="display num text-[32px] leading-none">
+                    {dinero(t.total)}
+                  </dd>
+                </div>
+              </dl>
+            )}
+            {proyectado && proyectado.pagado > 0 ? (
+              <div className="mt-4 rounded-xl border bg-tile p-3 text-[13px]">
+                <div className="flex justify-between gap-3">
+                  <span className="text-muted-foreground">Ya pagó</span>
+                  <span className="num">{dinero(proyectado.pagado)}</span>
+                </div>
+                <div className="mt-1 flex justify-between gap-3">
+                  <span>Saldo con esta versión</span>
+                  <span className="num">{dinero(proyectado.saldo)}</span>
+                </div>
+                <p className="mt-2 text-[12.5px] text-muted-foreground">
+                  El anticipo que ya pagó no cambia; el saldo se recalcula con
+                  el total nuevo.
+                </p>
               </div>
-            </fieldset>
+            ) : (
+              <fieldset className="mt-4">
+                <legend className="mb-2 text-[13px]">
+                  Anticipo para apartar la fecha
+                </legend>
+                <div className="flex gap-1.5">
+                  {[0.3, 0.5].map((a) => (
+                    <button
+                      key={a}
+                      type="button"
+                      aria-pressed={anticipo === a}
+                      onClick={() => setAnticipo(a)}
+                      className={cn(
+                        "h-9 flex-1 rounded-full border text-[13px] outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
+                        anticipo === a
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "bg-card hover:bg-muted",
+                      )}
+                    >
+                      {a * 100}%
+                      {porElegir ? "" : `, ${dinero(Math.round(t.total * a))}`}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+
+            {q && facturados.length > 0 && (
+              <p
+                className="mt-4 flex items-start gap-2 rounded-xl border border-azafran/40 bg-azafran-soft px-3 py-2.5 text-[12.5px] leading-snug text-azafran-ink"
+                role="note"
+              >
+                <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
+                {facturados.length === 1
+                  ? `El ${facturados[0].nombre.toLowerCase()} ya está facturado.`
+                  : `${facturados.length} pagos ya están facturados.`}{" "}
+                Si cambia el total, puede que haya que rehacer la factura.
+              </p>
+            )}
+
+            {q && (
+              <label className="mt-4 flex flex-col gap-1.5 text-[13px]">
+                Qué cambió
+                <textarea
+                  value={nota}
+                  onChange={(e) => setNota(e.target.value)}
+                  rows={2}
+                  placeholder={resumenAuto || "Ej. Subieron a 140 invitados"}
+                  className="w-full rounded-xl border bg-card px-3.5 py-2.5 text-[14px] outline-none placeholder:text-muted-foreground focus-visible:border-talavera focus-visible:ring-3 focus-visible:ring-talavera/20"
+                />
+                <span className="text-[12px] text-muted-foreground">
+                  Si lo dejas vacío, se guarda lo que ves en gris.
+                </span>
+              </label>
+            )}
+
             {error && (
               <p className="mt-4 text-[13px] text-chile" role="alert">
                 {error}
               </p>
             )}
-            <Button
-              variant="talavera"
-              size="lg"
-              className="mt-5 w-full"
-              onClick={crear}
-            >
-              <FilePlus2 />
-              Crear cotización
-            </Button>
+            {q ? (
+              <Button
+                variant="talavera"
+                size="lg"
+                className="mt-5 w-full"
+                onClick={guardarVersion}
+              >
+                <Save />
+                Guardar versión {siguiente}
+              </Button>
+            ) : (
+              <Button
+                variant="talavera"
+                size="lg"
+                className="mt-5 w-full"
+                onClick={crear}
+              >
+                <FilePlus2 />
+                Crear cotización
+              </Button>
+            )}
             <Nota className="mt-3">
-              Precios de ejemplo. Se cargan los reales a partir de una
-              cotización actual de Silveri.
+              {q
+                ? "La versión anterior queda en el historial de la cotización."
+                : "Precios de ejemplo. El grupo define sus menús, platillos y precios en Menús y platillos."}
             </Nota>
           </Panel>
         </div>

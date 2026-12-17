@@ -48,6 +48,8 @@ import {
 } from "@/components/kit";
 import { InsigniaTitulo, PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
+// Google Calendar (simulado)
+import { BotonGoogleCalendar, MarcaGoogle } from "./google-calendar";
 
 type Vista = "proximos" | "calendario" | "pasaron";
 type Quien = "todos" | Organiza;
@@ -102,6 +104,7 @@ export function EventosVista() {
             >
               Ver cotizaciones
             </Button>
+            <BotonGoogleCalendar />
           </>
         }
       />
@@ -291,6 +294,7 @@ function FilaEvento({ q }: { q: Cotizacion }) {
         <span className="min-w-0">
           <span className="flex min-w-0 items-center gap-2">
             <span className="truncate text-[14.5px]">{q.titulo}</span>
+            <MarcaGoogle q={q} />
             {organiza(q.lugar) === "silveri" && (
               <Pill tono="contorno" className="h-5 shrink-0 px-2 text-[11px]">
                 Catering Silveri
@@ -624,8 +628,9 @@ function Pasaron({ lista }: { lista: Cotizacion[] }) {
                 >
                   <Fecha ms={q.fechaEvento} />
                   <span className="min-w-0">
-                    <span className="block truncate text-[14.5px]">
-                      {q.titulo}
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="truncate text-[14.5px]">{q.titulo}</span>
+                      <MarcaGoogle q={q} />
                     </span>
                     <span className="mt-0.5 flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
                       <PuntoUnidad unidad={q.unidad} />

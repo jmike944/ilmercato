@@ -18,16 +18,19 @@ async function Nueva({
 }: {
   searchParams: PageProps<"/campanas/nueva">["searchParams"];
 }) {
-  const { lista, borrador, plantilla } = await searchParams;
+  const { lista, borrador, plantilla, canal } = await searchParams;
   const l = typeof lista === "string" ? lista : undefined;
   const b = typeof borrador === "string" ? borrador : undefined;
   const p = typeof plantilla === "string" ? plantilla : undefined;
+  // ?canal=anuncio abre Nueva campaña con el anuncio de Facebook e Instagram
+  const anuncio = canal === "anuncio";
   return (
     <NuevaCampanaVista
-      key={`${l ?? ""}-${b ?? ""}-${p ?? ""}`}
+      key={`${l ?? ""}-${b ?? ""}-${p ?? ""}-${anuncio ? "a" : ""}`}
       listaInicial={l}
       borradorId={b}
       plantillaInicial={p}
+      anuncioInicial={anuncio}
     />
   );
 }

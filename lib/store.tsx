@@ -12,10 +12,34 @@ import { AHORA, partes } from "./formato";
 import { estadoInicial, VERSION_DATOS } from "./data/semilla";
 import { organiza, siguienteEtapa } from "./data/catalogo";
 import { pagosDe } from "./eventos";
+// Meta (Facebook e Instagram)
+import { anunciosDeLaCuenta } from "./data/meta-semilla";
+import { tasaMeta } from "./meta";
+// Cotizaciones: catálogo, versiones, facturas y WhatsApp
+import { totales } from "./data/catalogo";
+import {
+  conceptosConOpcion,
+  opcionesDe,
+  versionActual,
+  versionesDe,
+} from "./cotizaciones";
+import type {
+  DatosCotizacion,
+  EnvioCotizacion,
+  EstadoEnvio,
+  Factura,
+  MenuCatalogo,
+  Platillo,
+} from "./data/tipos";
 import type { Rol, SedeId, UnidadId } from "./data/grupo";
 import type {
+  CanalAviso,
+  FechaDelAnio,
+  Ocasion,
+  AnuncioMeta,
   Borrador,
   CampanaEnviada,
+  CuentaMeta,
   Cliente,
   ControlEvento,
   Cotizacion,
@@ -27,6 +51,8 @@ import type {
   Requisicion,
   TareaEventoId,
 } from "./data/tipos";
+// Google Calendar (simulado)
+import type { ModoCalendario } from "./data/tipos";
 import {
   indexarInteracciones,
   resumir,
@@ -57,8 +83,14 @@ interface Demo {
     telefono: string,
     origen?: Cliente["origen"],
   ) => Cliente;
-  /** Registra lo que el equipo hizo hoy con un cliente que viene */
-  accionar: (clienteId: string, texto: string) => void;
+  /** Registra lo que el equipo hizo hoy con un cliente que viene; con aviso, a quién y por dónde */
+  accionar: (
+    clienteId: string,
+    texto: string,
+    aviso?: { para: string; canales: CanalAviso[] },
+  ) => void;
+  /** Por dónde le llegan los avisos a alguien del equipo */
+  setCanalesAviso: (nombre: string, canales: CanalAviso[]) => void;
   /** Envía (simulado) un seguimiento a un grupo de clientes de ayer; clave = "unidad:grupo" */
   enviarSeguimiento: (
     clave: string,
@@ -154,8 +186,76 @@ interface Demo {
   ) => void;
   /** Registra que una tarea preventiva se hizo hoy */
   hacerPreventivo: (id: string) => void;
+  // ─── Meta: anuncios en Facebook e Instagram (simulado) ───
+  /** Conecta la cuenta de Meta Business y lee los anuncios que ya tenía */
+  conectarMeta: (c: Omit<CuentaMeta, "conectada">) => void;
+  /** Quita la conexión y los públicos; los anuncios quedan en el historial */
+  desconectarMeta: () => void;
+  /** Cambia quién opera los anuncios */
+  actualizarCuentaMeta: (cambios: Partial<CuentaMeta>) => void;
+  /** Manda una lista a Meta como público; a los 3 s queda lista */
+  mandarListaAMeta: (listaId: string) => void;
+  quitarListaDeMeta: (listaId: string) => void;
+  /** Publica un anuncio (en la demo no sale nada) y devuelve su id */
+  publicarAnuncio: (
+    a: Omit<AnuncioMeta, "id" | "publicado" | "origen">,
+  ) => string;
+  // ─── fin Meta ───
   cargarOpenTable: () => void;
+  // ── Unidades sin OpenTable ──
+  /** Registra a un cliente por el call center o con el QR de la mesa */
+  registrarCliente: (d: RegistroCliente) => Cliente;
+  // ─── Google Calendar (simulado) ───
+  /** Conecta la cuenta de Google del grupo y sube los eventos */
+  conectarCalendario: (cuenta: string) => void;
+  desconectarCalendario: () => void;
+  /** Un calendario por lugar o uno por coordinador; vuelve a acomodar los eventos */
+  modoCalendario: (modo: ModoCalendario) => void;
+  /** "Sincronizar ahora": deja todo al día */
+  sincronizarCalendario: () => void;
+  /** Agrega o quita un correo con permiso de solo ver */
+  compartirCalendario: (
+    calendario: string,
+    correo: string,
+    poner: boolean,
+  ) => void;
   reiniciar: () => void;
+  // ── Cotizaciones: catálogo de menús y platillos, versiones, facturas y WhatsApp
+  /** Crea o reemplaza un platillo del catálogo */
+  guardarPlatillo: (p: Platillo) => void;
+  /** Lo quita del catálogo y de sus menús; las cotizaciones hechas lo conservan */
+  borrarPlatillo: (id: string) => void;
+  /** Crea o reemplaza un menú del catálogo */
+  guardarMenu: (m: MenuCatalogo) => void;
+  borrarMenu: (id: string) => void;
+  /** Guarda los cambios como versión nueva; el anticipo ya pagado no cambia */
+  editarCotizacion: (id: string, datos: DatosCotizacion, nota: string) => void;
+  /** Marca la opción de menú que eligió el cliente; el total pasa a ser el de esa */
+  elegirMenu: (id: string, opcion: number) => void;
+  /** Registra la factura de un pago, o la quita con null */
+  facturarPago: (id: string, clave: string, factura: Factura | null) => void;
+  /** Manda (simulado) la cotización por WhatsApp y devuelve el id del envío */
+  enviarCotizacion: (
+    id: string,
+    via: EnvioCotizacion["via"],
+    mensaje: string,
+  ) => string;
+}
+
+/** Lo que se captura de un cliente en una unidad sin OpenTable. */
+export interface RegistroCliente {
+  unidad: UnidadId;
+  via: "llamada" | "qr";
+  nombre: string;
+  telefono: string;
+  personas: number;
+  /** Hora de la reserva por teléfono; con el QR es la hora en que se registra */
+  hora?: number;
+  ocasion: Ocasion;
+  /** Aceptó el aviso de privacidad y recibir mensajes por WhatsApp */
+  acepta: boolean;
+  correo?: string;
+  cumpleanos?: FechaDelAnio;
 }
 
 const Ctx = createContext<Demo | null>(null);
@@ -213,6 +313,31 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     relojRef.current = reloj;
   }, [reloj]);
+
+  // ─── Meta: una lista mandada como público termina de sincronizar a los 3 s (simulado) ───
+  const metaPendientes = estado.meta.publicos
+    .filter((p) => !p.listo)
+    .map((p) => p.lista)
+    .join("|");
+  useEffect(() => {
+    if (!metaPendientes) return;
+    const t = setTimeout(
+      () =>
+        setEstado((e) => ({
+          ...e,
+          meta: {
+            ...e.meta,
+            publicos: e.meta.publicos.map((p) =>
+              p.listo
+                ? p
+                : { ...p, listo: true, actualizado: relojRef.current },
+            ),
+          },
+        })),
+      3000,
+    );
+    return () => clearTimeout(t);
+  }, [metaPendientes]);
   const ahora = () => {
     // Al actuar, usar la hora exacta para que los minutos de espera sean precisos.
     if (!estado.creadoEn) return relojRef.current;
@@ -270,10 +395,18 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       return c;
     },
 
-    accionar: (clienteId, texto) =>
+    accionar: (clienteId, texto, aviso) =>
       set((e) => ({
         ...e,
-        acciones: { ...e.acciones, [clienteId]: { texto, en: ahora() } },
+        acciones: {
+          ...e.acciones,
+          [clienteId]: { texto, en: ahora(), ...aviso },
+        },
+      })),
+    setCanalesAviso: (nombre, canales) =>
+      set((e) => ({
+        ...e,
+        avisosEquipo: { ...e.avisosEquipo, [nombre]: canales },
       })),
     enviarSeguimiento: (clave, clienteIds, detalle) =>
       set((e) => {
@@ -727,7 +860,424 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         ...e,
         borradores: e.borradores.filter((x) => x.id !== id),
       })),
+    // ─── Meta: anuncios en Facebook e Instagram (simulado) ───
+    conectarMeta: (c) =>
+      set((e) => {
+        const ya = new Set(e.meta.anuncios.map((a) => a.id));
+        return {
+          ...e,
+          meta: {
+            ...e.meta,
+            cuenta: { ...c, conectada: ahora() },
+            anuncios: [
+              ...e.meta.anuncios,
+              ...anunciosDeLaCuenta().filter((a) => !ya.has(a.id)),
+            ],
+          },
+        };
+      }),
+    desconectarMeta: () =>
+      set((e) => ({ ...e, meta: { ...e.meta, cuenta: null, publicos: [] } })),
+    actualizarCuentaMeta: (cambios) =>
+      set((e) =>
+        e.meta.cuenta
+          ? {
+              ...e,
+              meta: { ...e.meta, cuenta: { ...e.meta.cuenta, ...cambios } },
+            }
+          : e,
+      ),
+    mandarListaAMeta: (listaId) =>
+      set((e) => {
+        if (e.meta.publicos.some((p) => p.lista === listaId)) return e;
+        const t = ahora();
+        const nuevo = {
+          lista: listaId,
+          tasa: tasaMeta(listaId),
+          creado: t,
+          listo: false,
+          actualizado: t,
+        };
+        return {
+          ...e,
+          meta: { ...e.meta, publicos: [nuevo, ...e.meta.publicos] },
+        };
+      }),
+    quitarListaDeMeta: (listaId) =>
+      set((e) => ({
+        ...e,
+        meta: {
+          ...e.meta,
+          publicos: e.meta.publicos.filter((p) => p.lista !== listaId),
+        },
+      })),
+    publicarAnuncio: (a) => {
+      const id = `ad-${Date.now().toString(36)}`;
+      const t = ahora();
+      set((e) => ({
+        ...e,
+        meta: {
+          ...e.meta,
+          anuncios: [
+            { ...a, id, publicado: t, origen: "plataforma" },
+            ...e.meta.anuncios,
+          ],
+        },
+      }));
+      return id;
+    },
+    // ─── fin Meta ───
     cargarOpenTable: () => set((e) => ({ ...e, openTableCargado: true })),
+
+    // ── Unidades sin OpenTable ──
+    registrarCliente: (d) => {
+      const t = ahora();
+      const tel = soloDigitos(d.telefono);
+      const existente = estado.clientes.find((c) => c.telefono === tel);
+      const lugar = d.via === "llamada" ? "Call center" : "QR de la mesa";
+      const cliente: Cliente = existente
+        ? {
+            ...existente,
+            correo: existente.correo ?? d.correo,
+            cumpleanos: existente.cumpleanos ?? d.cumpleanos,
+            consentimiento: d.acepta
+              ? { ...existente.consentimiento, whatsapp: true, fecha: t, lugar }
+              : existente.consentimiento,
+          }
+        : {
+            id: `c-n${Date.now().toString(36)}`,
+            nombre: d.nombre.trim(),
+            telefono: tel,
+            correo: d.correo || undefined,
+            cumpleanos: d.cumpleanos,
+            origen: d.via,
+            creado: t,
+            consentimiento: d.acepta
+              ? { whatsapp: true, correo: !!d.correo, fecha: t, lugar }
+              : { whatsapp: false, correo: false, fecha: null, lugar: null },
+          };
+      const hora = d.hora ?? t;
+      set((e) => ({
+        ...e,
+        clientes: existente
+          ? e.clientes.map((c) => (c.id === cliente.id ? cliente : c))
+          : [cliente, ...e.clientes],
+        reservas:
+          d.via === "llamada"
+            ? [
+                ...e.reservas,
+                {
+                  id: `r-n${t.toString(36)}`,
+                  unidad: d.unidad,
+                  clienteId: cliente.id,
+                  hora,
+                  personas: d.personas,
+                  origen: "Call center" as const,
+                  estado: hora <= t ? ("llego" as const) : ("confirmada" as const),
+                  ocasion: d.ocasion,
+                },
+              ].sort((a, b) => a.hora - b.hora)
+            : e.reservas,
+        espera:
+          d.via === "qr"
+            ? [
+                ...e.espera,
+                {
+                  id: `w-n${t.toString(36)}`,
+                  unidad: d.unidad,
+                  clienteId: cliente.id,
+                  nombre: cliente.nombre,
+                  telefono: tel,
+                  personas: d.personas,
+                  ocasion: d.ocasion,
+                  llegada: t,
+                  estimado: 0,
+                  estado: "sentado" as const,
+                  sentadoEn: t,
+                  consentimiento: d.acepta,
+                },
+              ]
+            : e.espera,
+        interacciones: [
+          {
+            id: `in-${t.toString(36)}`,
+            clienteId: cliente.id,
+            fecha: hora,
+            tipo: d.via === "llamada" ? ("reserva" as const) : ("sin-reserva" as const),
+            unidad: d.unidad,
+            canal: d.via,
+            personas: d.personas,
+            ocasion: d.ocasion === "ninguna" ? undefined : d.ocasion,
+            detalle:
+              d.via === "llamada"
+                ? "Reservó por el call center; quedó en la plataforma."
+                : "Llegó sin reservar y dejó sus datos con el QR de la mesa.",
+          },
+          ...e.interacciones,
+        ],
+      }));
+      return cliente;
+    },
+    // ─── Google Calendar (simulado) ───
+    conectarCalendario: (cuenta) =>
+      set((e) => {
+        const t = ahora();
+        return {
+          ...e,
+          googleCalendar: {
+            ...e.googleCalendar,
+            cuenta,
+            conectadoEn: t,
+            ultimaSync: t,
+          },
+        };
+      }),
+    desconectarCalendario: () =>
+      set((e) => ({
+        ...e,
+        googleCalendar: {
+          ...e.googleCalendar,
+          cuenta: null,
+          conectadoEn: null,
+          ultimaSync: null,
+        },
+      })),
+    modoCalendario: (modo) =>
+      set((e) => ({
+        ...e,
+        googleCalendar: {
+          ...e.googleCalendar,
+          modo,
+          ultimaSync: e.googleCalendar.cuenta
+            ? ahora()
+            : e.googleCalendar.ultimaSync,
+        },
+      })),
+    sincronizarCalendario: () =>
+      set((e) => ({
+        ...e,
+        googleCalendar: { ...e.googleCalendar, ultimaSync: ahora() },
+      })),
+    compartirCalendario: (calendario, correo, poner) =>
+      set((e) => {
+        const g = e.googleCalendar;
+        const limpio = correo.trim().toLowerCase();
+        const lista = (g.compartir[calendario] ?? []).filter(
+          (x) => x !== limpio,
+        );
+        return {
+          ...e,
+          googleCalendar: {
+            ...g,
+            compartir: {
+              ...g.compartir,
+              [calendario]: poner ? [...lista, limpio] : lista,
+            },
+          },
+        };
+      }),
+    // ── Cotizaciones: catálogo de menús y platillos, versiones, facturas y WhatsApp
+    guardarPlatillo: (p) =>
+      set((e) => ({
+        ...e,
+        catalogo: {
+          ...e.catalogo,
+          platillos: e.catalogo.platillos.some((x) => x.id === p.id)
+            ? e.catalogo.platillos.map((x) => (x.id === p.id ? p : x))
+            : [...e.catalogo.platillos, p],
+        },
+      })),
+    borrarPlatillo: (id) =>
+      set((e) => ({
+        ...e,
+        catalogo: {
+          platillos: e.catalogo.platillos.filter((x) => x.id !== id),
+          menus: e.catalogo.menus.map((m) => ({
+            ...m,
+            tiempos: m.tiempos.map((t) => ({
+              ...t,
+              platilloIds: t.platilloIds.filter((x) => x !== id),
+            })),
+          })),
+        },
+      })),
+    guardarMenu: (m) =>
+      set((e) => ({
+        ...e,
+        catalogo: {
+          ...e.catalogo,
+          menus: e.catalogo.menus.some((x) => x.id === m.id)
+            ? e.catalogo.menus.map((x) => (x.id === m.id ? m : x))
+            : [...e.catalogo.menus, m],
+        },
+      })),
+    borrarMenu: (id) =>
+      set((e) => ({
+        ...e,
+        catalogo: {
+          ...e.catalogo,
+          menus: e.catalogo.menus.filter((x) => x.id !== id),
+        },
+      })),
+    editarCotizacion: (id, datos, nota) =>
+      set((e) => ({
+        ...e,
+        cotizaciones: e.cotizaciones.map((q) => {
+          if (q.id !== id) return q;
+          const t = ahora();
+          const previas = versionesDe(q);
+          const n = previas[previas.length - 1].n + 1;
+          const conAnticipo = q.historial.some((h) => h.etapa === "anticipo");
+          let nueva: Cotizacion = {
+            ...q,
+            ...datos,
+            versiones: [...previas, { n, fecha: t, nota, datos }],
+            anticipoPagado: conAnticipo
+              ? (q.anticipoPagado ??
+                totales(q.conceptos, q.anticipoPct).anticipo)
+              : undefined,
+          };
+          // Si estaba liquidada y el total subió, vuelve a quedar con saldo;
+          // si bajó y ya cubrió todo, queda liquidada.
+          const saldo = pagosDe(nueva, e.eventos[id] ?? vacio()).saldo;
+          if (q.etapa === "anticipo" && saldo <= 0)
+            nueva = {
+              ...nueva,
+              etapa: "liquidada",
+              etapaDesde: t,
+              historial: [
+                ...nueva.historial,
+                {
+                  etapa: "liquidada",
+                  fecha: t,
+                  nota: `Con la versión ${n} ya quedó pagada`,
+                },
+              ],
+            };
+          if (q.etapa === "liquidada" && saldo > 0)
+            nueva = {
+              ...nueva,
+              etapa: "anticipo",
+              etapaDesde: t,
+              historial: [
+                ...nueva.historial,
+                {
+                  etapa: "anticipo",
+                  fecha: t,
+                  nota: `La versión ${n} dejó saldo por pagar`,
+                },
+              ],
+            };
+          return nueva;
+        }),
+      })),
+    elegirMenu: (id, opcion) =>
+      set((e) => ({
+        ...e,
+        cotizaciones: e.cotizaciones.map((q) => {
+          const ops = q.id === id ? opcionesDe(q) : [];
+          if (!ops[opcion]) return q;
+          const conAnticipo = q.historial.some((h) => h.etapa === "anticipo");
+          return {
+            ...q,
+            menus: ops,
+            menuElegido: opcion,
+            paquete: ops[opcion].nombre,
+            conceptos: conceptosConOpcion(q, ops[opcion]),
+            anticipoPagado: conAnticipo
+              ? (q.anticipoPagado ??
+                totales(q.conceptos, q.anticipoPct).anticipo)
+              : undefined,
+          };
+        }),
+      })),
+    facturarPago: (id, clave, factura) =>
+      set((e) => ({
+        ...e,
+        cotizaciones: e.cotizaciones.map((q) => {
+          if (q.id !== id) return q;
+          const facturas = { ...q.facturas };
+          if (factura) facturas[clave] = factura;
+          else delete facturas[clave];
+          return { ...q, facturas };
+        }),
+      })),
+    enviarCotizacion: (id, via, mensaje) => {
+      const t = ahora();
+      const envioId = `w-${Date.now().toString(36)}`;
+      set((e) => {
+        const q = e.cotizaciones.find((x) => x.id === id);
+        if (!q) return e;
+        const version = versionActual(q).n;
+        const nuevo: EnvioCotizacion = {
+          id: envioId,
+          fecha: t,
+          via,
+          version,
+          mensaje,
+          ...(via === "negocio" ? { estado: "enviado" as const } : {}),
+        };
+        const actualizada: Cotizacion = {
+          ...q,
+          envios: [...(q.envios ?? []), nuevo],
+        };
+        // Una cotización solicitada que ya se mandó pasa a enviada.
+        if (q.etapa === "solicitada") {
+          actualizada.etapa = "enviada";
+          actualizada.etapaDesde = t;
+          actualizada.historial = [
+            ...q.historial,
+            {
+              etapa: "enviada",
+              fecha: t,
+              nota:
+                via === "negocio"
+                  ? "Se envió por WhatsApp desde el número de Il Mercato"
+                  : "Se envió por el WhatsApp del vendedor",
+            },
+          ];
+        }
+        return {
+          ...e,
+          cotizaciones: e.cotizaciones.map((x) =>
+            x.id === id ? actualizada : x,
+          ),
+          interacciones: [
+            {
+              id: `iqw-${id}-${t}`,
+              clienteId: q.clienteId,
+              fecha: t,
+              tipo: "seguimiento",
+              unidad: q.unidad,
+              canal: "whatsapp",
+              detalle: `Se le envió la cotización ${q.folio}${version > 1 ? `, versión ${version}` : ""}, por WhatsApp.`,
+              cotizacionId: q.id,
+            },
+            ...e.interacciones,
+          ],
+        };
+      });
+      // Avisos de WhatsApp simulados: entregado y luego leído.
+      if (via === "negocio") {
+        const avanzar = (estado: EstadoEnvio) =>
+          set((e) => ({
+            ...e,
+            cotizaciones: e.cotizaciones.map((x) =>
+              x.id !== id
+                ? x
+                : {
+                    ...x,
+                    envios: x.envios?.map((w) =>
+                      w.id === envioId ? { ...w, estado } : w,
+                    ),
+                  },
+            ),
+          }));
+        setTimeout(() => avanzar("entregado"), 2500);
+        setTimeout(() => avanzar("leido"), 7000);
+      }
+      return envioId;
+    },
     reiniciar: () => {
       try {
         localStorage.removeItem(CLAVE);

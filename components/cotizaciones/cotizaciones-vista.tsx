@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { FilePlus2 } from "lucide-react";
+import { FilePlus2, UtensilsCrossed } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -121,6 +121,14 @@ export function CotizacionesVista({ dondeInicial }: { dondeInicial?: string }) {
         acciones={
           <>
             <MenuDonde valor={donde} onChange={setDonde} cuenta={abiertasEn} />
+            <Button
+              variant="outline"
+              render={<Link href="/cotizaciones/catalogo" />}
+              nativeButton={false}
+            >
+              <UtensilsCrossed />
+              Menús y platillos
+            </Button>
             <Button
               render={<Link href="/cotizaciones/nueva" />}
               nativeButton={false}

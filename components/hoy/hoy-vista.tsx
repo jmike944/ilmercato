@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
+  BellRing,
   Check,
   ChevronRight,
   FileSpreadsheet,
   Send,
+  PhoneCall,
   Upload,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -49,6 +51,9 @@ import {
   Vacio,
 } from "@/components/kit";
 import { PageHeader } from "@/components/shell/page-header";
+import { RegistrarCliente } from "./registrar-cliente";
+import { canalesDe, listaCanales } from "@/lib/avisos";
+import type { DemoState } from "@/lib/data/tipos";
 import {
   Hallazgos,
   HallazgosCargando,
@@ -68,6 +73,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+/** «Reservó por OpenTable» → «reservó por OpenTable», sin tocar siglas ni nombres. */
+const minusculaInicial = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+
 type Vista = "hoy" | "ayer";
 
 export function HoyVista() {
@@ -79,8 +88,11 @@ export function HoyVista() {
   const sede = SEDES.find((s) => s.id === UNIDAD[unidad].sede)!;
   const [vista, setVista] = useState<Vista>("hoy");
   const [cargaOT, setCargaOT] = useState(false);
+  const [registro, setRegistro] = useState(false);
 
   const invitados = invitadosDeHoy(estado, lugar);
+  // El archivo de OpenTable solo trae a los restaurantes que lo tienen.
+  const deOpenTable = invitados.filter((i) => UNIDAD[i.unidad].openTable);
   const ayer = visitasAyer(estado.interacciones, lugar);
 
   return (
@@ -114,15 +126,40 @@ export function HoyVista() {
           />
         }
         acciones={
-          <Button
-            variant="outline"
-            onClick={() => setCargaOT(true)}
-            aria-label="Actualizar desde OpenTable"
-            className="max-sm:size-9 max-sm:rounded-full max-sm:px-0"
-          >
-            <Upload />
-            <span className="max-sm:hidden">Actualizar desde OpenTable</span>
-          </Button>
+          <>
+            {(lugar === "todos" || !UNIDAD[lugar].openTable) && (
+              <Button
+                variant="outline"
+                onClick={() => setRegistro(true)}
+                aria-label="Registrar reserva por teléfono"
+                className="max-sm:size-9 max-sm:rounded-full max-sm:px-0"
+              >
+                <PhoneCall />
+                <span className="max-sm:hidden">Registrar reserva</span>
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              render={<Link href="/hoy/avisos" />}
+              nativeButton={false}
+              aria-label="Avisos al equipo"
+              className="max-sm:size-9 max-sm:rounded-full max-sm:px-0"
+            >
+              <BellRing />
+              <span className="max-sm:hidden">Avisos al equipo</span>
+            </Button>
+            {(lugar === "todos" || UNIDAD[lugar].openTable) && (
+              <Button
+                variant="outline"
+                onClick={() => setCargaOT(true)}
+                aria-label="Actualizar desde OpenTable"
+                className="max-sm:size-9 max-sm:rounded-full max-sm:px-0"
+              >
+                <Upload />
+                <span className="max-sm:hidden">Actualizar desde OpenTable</span>
+              </Button>
+            )}
+          </>
         }
       />
 
@@ -141,14 +178,21 @@ export function HoyVista() {
         />
       )}
 
+      <RegistrarCliente
+        key={lugar}
+        abierto={registro}
+        onCerrar={() => setRegistro(false)}
+        unidadInicial={lugar === "todos" ? undefined : lugar}
+      />
+
       <DialogoOpenTable
         abierto={cargaOT}
         onCerrar={() => setCargaOT(false)}
         lugar={lugar}
-        reservas={invitados.filter((i) => !i.fuente.startsWith("Sin")).length}
-        espera={invitados.filter((i) => i.fuente.startsWith("Sin")).length}
+        reservas={deOpenTable.filter((i) => !i.fuente.startsWith("Sin")).length}
+        espera={deOpenTable.filter((i) => i.fuente.startsWith("Sin")).length}
         conHistorial={
-          invitados.filter(
+          deOpenTable.filter(
             (i) => previasA(resumenes.get(i.clienteId)).length > 0,
           ).length
         }
@@ -184,8 +228,18 @@ function Hoy({
 
   const hacer = (inv: Invitado, m: Motivo) => {
     if (!m.accion) return;
-    accionar(inv.clienteId, m.accion.hecho);
-    toast.success(m.accion.hecho, { description: m.accion.aviso });
+    const para = m.accion.para;
+    if (!para) {
+      accionar(inv.clienteId, m.accion.hecho);
+      toast.success(m.accion.hecho, { description: m.accion.aviso });
+      return;
+    }
+    // Le llega a esa persona por los canales que eligió en Avisos al equipo.
+    const canales = canalesDe(estado, para);
+    accionar(inv.clienteId, m.accion.hecho, { para, canales });
+    toast.success(m.accion.hecho, {
+      description: `${m.accion.aviso} Le llegó por ${listaCanales(canales)}.`,
+    });
   };
 
   return (
@@ -266,7 +320,7 @@ function Hoy({
                         <NombreUnidad unidad={inv.unidad} />,{" "}
                       </>
                     )}
-                    {inv.personas} personas, {inv.fuente.toLowerCase()}
+                    {inv.personas} personas, {minusculaInicial(inv.fuente)}
                   </p>
                   <div className="mt-2.5">
                     <Pill tono={m.tono}>{m.etiqueta}</Pill>
@@ -278,7 +332,7 @@ function Hoy({
                     <div className="mt-3">
                       <AccionFila
                         m={m}
-                        hecho={estado.acciones[inv.clienteId]?.texto}
+                        hecho={estado.acciones[inv.clienteId]}
                         onHacer={() => hacer(inv, m)}
                       />
                     </div>
@@ -336,7 +390,7 @@ function Hoy({
                                 <NombreUnidad unidad={inv.unidad} />,{" "}
                               </>
                             )}
-                            {inv.personas} personas, {inv.fuente.toLowerCase()}
+                            {inv.personas} personas, {minusculaInicial(inv.fuente)}
                           </span>
                         </td>
                         <td className="px-3 py-3.5">
@@ -348,7 +402,7 @@ function Hoy({
                         <td className="py-3.5 pr-5 pl-3 text-right sm:pr-6">
                           <AccionFila
                             m={m}
-                            hecho={hecho?.texto}
+                            hecho={hecho}
                             onHacer={() => hacer(inv, m)}
                           />
                         </td>
@@ -365,8 +419,13 @@ function Hoy({
       <Nota className="px-1">
         OpenTable sigue operando las mesas: reservaciones, lista de espera y
         quién se sienta. Aquí solo se ve quién es cada cliente y qué hacer con
-        él. Para que alguien aparezca con su historial basta con que la hostess
-        capture su teléfono en OpenTable.
+        él. En los restaurantes sin OpenTable, el call center registra las
+        reservas aquí y quien llega sin reservar deja sus datos con el QR de la
+        mesa. Los avisos al equipo salen por{" "}
+        <Link href="/hoy/avisos" className="underline">
+          los canales que cada quien elige
+        </Link>
+        .
       </Nota>
     </div>
   );
@@ -378,15 +437,22 @@ function AccionFila({
   onHacer,
 }: {
   m: Motivo;
-  hecho?: string;
+  hecho?: DemoState["acciones"][string];
   onHacer: () => void;
 }) {
   if (!m.accion) return null;
   if (hecho)
     return (
-      <span className="inline-flex items-center gap-1.5 text-[12.5px] whitespace-nowrap text-albahaca">
-        <Check className="size-3.5" aria-hidden />
-        {hecho}
+      <span className="inline-flex flex-col items-start gap-0.5 md:items-end">
+        <span className="inline-flex items-center gap-1.5 text-[12.5px] whitespace-nowrap text-albahaca">
+          <Check className="size-3.5" aria-hidden />
+          {hecho.texto}
+        </span>
+        {hecho.canales && (
+          <span className="text-[11.5px] whitespace-nowrap text-muted-foreground">
+            Avisado por {listaCanales(hecho.canales)}
+          </span>
+        )}
       </span>
     );
   return (
@@ -670,7 +736,7 @@ function DialogoOpenTable({
           <div className="min-w-0 flex-1">
             <p className="font-mono text-[12.5px]">
               {lugar === "todos"
-                ? `${RESTAURANTES.length} archivos, uno por restaurante`
+                ? `${RESTAURANTES.filter((u) => u.openTable).length} archivos, uno por restaurante con OpenTable`
                 : `opentable-${UNIDAD[lugar].id}-17dic.csv`}
             </p>
             <p className="text-[12px] text-muted-foreground">

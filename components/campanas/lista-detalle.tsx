@@ -17,6 +17,7 @@ import {
 } from "@/components/kit";
 import { InsigniaTitulo, PageHeader } from "@/components/shell/page-header";
 import { BotonNuevaCampana } from "./comun";
+import { PublicoMetaPanel } from "./meta-publico";
 
 const MOSTRAR = 60;
 
@@ -206,50 +207,54 @@ export function ListaDetalleVista({ id }: { id: string }) {
           </Panel>
         </div>
 
-        <Panel>
-          <PanelHeader
-            title="Campañas a esta lista"
-            count={anteriores.length || undefined}
-          />
-          {anteriores.length ? (
-            <ul className="mt-3 flex flex-col">
-              {anteriores.map((c) => {
-                const r = resultadoCampana(estado, c, reloj);
-                return (
-                  <li key={c.id} className="border-b last:border-0">
-                    <Link
-                      href={`/campanas/${c.id}`}
-                      className="-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 hover:bg-muted"
-                    >
-                      <span className="min-w-0">
-                        <span className="block truncate text-[13.5px]">
-                          {c.nombre}
+        <div className="flex flex-col gap-4">
+          {/* Meta: la lista como público para anuncios en Facebook e Instagram */}
+          <PublicoMetaPanel lista={lista} miembros={miembros} />
+          <Panel>
+            <PanelHeader
+              title="Campañas a esta lista"
+              count={anteriores.length || undefined}
+            />
+            {anteriores.length ? (
+              <ul className="mt-3 flex flex-col">
+                {anteriores.map((c) => {
+                  const r = resultadoCampana(estado, c, reloj);
+                  return (
+                    <li key={c.id} className="border-b last:border-0">
+                      <Link
+                        href={`/campanas/${c.id}`}
+                        className="-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 hover:bg-muted"
+                      >
+                        <span className="min-w-0">
+                          <span className="block truncate text-[13.5px]">
+                            {c.nombre}
+                          </span>
+                          <span className="block text-[12px] text-muted-foreground">
+                            {fechaCorta(c.enviada)},{" "}
+                            {c.canal === "whatsapp" ? "WhatsApp" : "correo"}
+                          </span>
                         </span>
-                        <span className="block text-[12px] text-muted-foreground">
-                          {fechaCorta(c.enviada)},{" "}
-                          {c.canal === "whatsapp" ? "WhatsApp" : "correo"}
+                        <span className="shrink-0 text-right text-[12.5px]">
+                          <span className="num block">
+                            {r.respondieron} de {r.enviados}
+                          </span>
+                          <span className="block text-muted-foreground">
+                            {r.buscaCotizar ? "cotizaron" : "volvieron"}
+                          </span>
                         </span>
-                      </span>
-                      <span className="shrink-0 text-right text-[12.5px]">
-                        <span className="num block">
-                          {r.respondieron} de {r.enviados}
-                        </span>
-                        <span className="block text-muted-foreground">
-                          {r.buscaCotizar ? "cotizaron" : "volvieron"}
-                        </span>
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground">
-              Nunca se le ha escrito a esta lista. Cuando mandes una campaña,
-              aquí verás cuántos respondieron.
-            </p>
-          )}
-        </Panel>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground">
+                Nunca se le ha escrito a esta lista. Cuando mandes una campaña,
+                aquí verás cuántos respondieron.
+              </p>
+            )}
+          </Panel>
+        </div>
       </div>
     </div>
   );

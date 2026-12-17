@@ -59,6 +59,9 @@ import {
 } from "@/components/kit";
 import { InsigniaTitulo, PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
+// Google Calendar (simulado)
+import { borradoEn } from "@/lib/google-calendar";
+import { PanelGoogleEvento, textoBorrado } from "./google-calendar";
 
 const RECORDATORIO: Record<string, (q: Cotizacion, monto: number) => string> = {
   anticipo: (q, m) =>
@@ -75,10 +78,15 @@ export function EventoDetalleVista({ id }: { id: string }) {
   const { estado } = useDemo();
   const q = estado.cotizaciones.find((x) => x.id === id);
   if (!q || !esEvento(q)) {
+    // Si ya tenía anticipo y se perdió, se canceló: se dice y, si aplica, que se borró de Google.
+    const cancelado =
+      q?.etapa === "perdida" &&
+      (q.perdidaEn === "anticipo" || q.perdidaEn === "liquidada");
+    const borrado = q ? borradoEn(q, estado.googleCalendar) : null;
     return (
       <div className="mx-auto mt-24 max-w-md">
         <Vacio
-          titulo="Todavía no es evento"
+          titulo={cancelado ? "Este evento se canceló" : "Todavía no es evento"}
           accion={
             <Link
               href={q ? `/cotizaciones/${q.id}` : "/eventos"}
@@ -88,7 +96,9 @@ export function EventoDetalleVista({ id }: { id: string }) {
             </Link>
           }
         >
-          Un evento aparece aquí cuando su cotización recibe el anticipo.
+          {cancelado
+            ? `Se marcó como perdido${q?.motivoPerdida ? `: ${q.motivoPerdida.toLowerCase()}` : ""}.${borrado ? ` ${textoBorrado(borrado)}` : ""}`
+            : "Un evento aparece aquí cuando su cotización recibe el anticipo."}
         </Vacio>
       </div>
     );
@@ -494,6 +504,8 @@ function Evento({ q }: { q: Cotizacion }) {
               </dd>
             </dl>
           </Panel>
+
+          <PanelGoogleEvento q={q} />
 
           {r && (
             <Panel>

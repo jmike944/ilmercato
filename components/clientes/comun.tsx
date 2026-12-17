@@ -14,6 +14,8 @@ import { Pill } from "@/components/kit";
 export const CANAL: Record<Canal, string> = {
   opentable: "OpenTable",
   espera: "Lista de espera de OpenTable",
+  llamada: "Call center",
+  qr: "QR de la mesa",
   silveri: "Silveri",
   instagram: "Instagram",
   facebook: "Facebook",

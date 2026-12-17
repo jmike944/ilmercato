@@ -1,65 +1,37 @@
 "use client";
 
 import Link from "next/link";
-import { Download, MessageCircle, Sparkles } from "lucide-react";
+import { ChevronRight, Sparkles } from "lucide-react";
 import { useDemo } from "@/lib/store";
-import { ETAPAS } from "@/lib/data/catalogo";
 import { diasEntre, fechaCorta, hace } from "@/lib/formato";
 import { diasEnEtapa } from "@/lib/selectores";
-import { controlDe, esEvento, pagosDe } from "@/lib/eventos";
+import { controlDe, pagosDe } from "@/lib/eventos";
 import { dinero } from "@/lib/formato";
+import { versionActual } from "@/lib/cotizaciones";
 import {
   Avance,
   Avatar,
-  IconoCaja,
   Panel,
   PanelHeader,
   Recomendacion,
-  Vacio,
 } from "@/components/kit";
-import { InsigniaTitulo, PageHeader } from "@/components/shell/page-header";
-import { Button } from "@/components/ui/button";
-import {
-  AccionesEtapa,
-  Pasos,
-  PillEtapa,
-  diasParaLiquidar,
-  esUrgente,
-  nombreEtapa,
-} from "./comun";
+import { Pasos, PillEtapa, diasParaLiquidar, esUrgente } from "./comun";
 import { DocumentoCotizacion } from "./documento";
+import { CotizacionNoEncontrada, EncabezadoCotizacion } from "./encabezado";
+import { OpcionesMenu } from "./opciones";
+import { Palomitas } from "./whatsapp";
 
 export function DetalleCotizacionVista({ id }: { id: string }) {
   const { estado, resumenes } = useDemo();
   const q = estado.cotizaciones.find((x) => x.id === id);
-  if (!q) {
-    return (
-      <div className="mx-auto mt-24 max-w-md">
-        <Vacio
-          titulo="No encontramos esta cotización"
-          accion={
-            <Link
-              href="/cotizaciones"
-              className="text-[13px] text-talavera-ink hover:underline"
-            >
-              Volver a cotizaciones
-            </Link>
-          }
-        >
-          Si la creaste en otro navegador, no está aquí: la demo guarda los
-          datos en el navegador donde se capturaron.
-        </Vacio>
-      </div>
-    );
-  }
+  if (!q) return <CotizacionNoEncontrada />;
   const c = estado.clientes.find((x) => x.id === q.clienteId);
   const r = resumenes.get(q.clienteId);
-  const avisos = q.historial.filter(
-    (h) => ETAPAS.find((e) => e.id === h.etapa)?.aviso,
-  );
   const dias = diasEnEtapa(q);
   const pagos = pagosDe(q, controlDe(estado, q));
   const vence = diasParaLiquidar(q);
+  const version = versionActual(q);
+  const ultimo = q.envios?.[q.envios.length - 1];
   const mensaje = estado.interacciones.find(
     (i) => i.clienteId === q.clienteId && i.tipo === "mensaje",
   );
@@ -78,52 +50,12 @@ export function DetalleCotizacionVista({ id }: { id: string }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader
-        volver="/cotizaciones"
-        migas={[
-          { nombre: "Cotizaciones", href: "/cotizaciones" },
-          { nombre: q.folio },
-        ]}
-        titulo={q.titulo}
-        insignia={
-          <InsigniaTitulo tono="contorno">
-            {nombreEtapa(q.etapa)}
-          </InsigniaTitulo>
-        }
-        acciones={
-          <>
-            {esEvento(q) && (
-              <Button
-                variant="outline"
-                render={<Link href={`/eventos/${q.id}`} />}
-                nativeButton={false}
-              >
-                Ver en Eventos
-              </Button>
-            )}
-            <Button
-              variant="outline"
-              render={
-                <a
-                  href={`/cotizaciones/${q.id}/pdf`}
-                  target="_blank"
-                  rel="noopener"
-                />
-              }
-              nativeButton={false}
-            >
-              <Download />
-              Descargar PDF
-            </Button>
-            <AccionesEtapa q={q} />
-          </>
-        }
-      />
+      <EncabezadoCotizacion q={q} actual="" />
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 overflow-x-auto rounded-[20px] border bg-white p-6 sm:p-10">
           <div className="min-w-[620px]">
-            <DocumentoCotizacion q={q} cliente={c} />
+            <DocumentoCotizacion q={q} cliente={c} pagos={pagos} />
           </div>
         </div>
 
@@ -175,29 +107,33 @@ export function DetalleCotizacionVista({ id }: { id: string }) {
                 </p>
               </div>
             )}
+            {(version.n > 1 || ultimo) && (
+              <Link
+                href={`/cotizaciones/${q.id}/historial`}
+                className="mt-3 flex items-center gap-3 rounded-xl border px-3 py-2.5 text-[13px] hover:bg-muted"
+              >
+                <span className="min-w-0 flex-1">
+                  {version.n > 1 && (
+                    <span className="block">
+                      Versión {version.n}, {fechaCorta(version.fecha)}
+                    </span>
+                  )}
+                  {ultimo && (
+                    <span className="flex flex-wrap items-center gap-x-2 text-[12.5px] text-muted-foreground">
+                      Enviada por WhatsApp el {fechaCorta(ultimo.fecha)}
+                      {ultimo.estado && <Palomitas estado={ultimo.estado} />}
+                    </span>
+                  )}
+                </span>
+                <ChevronRight
+                  className="size-4 text-muted-foreground"
+                  aria-hidden
+                />
+              </Link>
+            )}
           </Panel>
 
-          <Panel>
-            <PanelHeader title="Avisos al cliente" count={avisos.length} />
-            <ul className="mt-4 flex flex-col gap-2">
-              {avisos.map((h, i) => (
-                <li
-                  key={i}
-                  className="flex items-start gap-3 rounded-xl border bg-tile px-3 py-2.5 text-[13px] leading-snug"
-                >
-                  <IconoCaja>
-                    <MessageCircle />
-                  </IconoCaja>
-                  <span>
-                    «{ETAPAS.find((e) => e.id === h.etapa)!.aviso}»
-                    <span className="block text-[12px] text-muted-foreground">
-                      {fechaCorta(h.fecha)}, por WhatsApp
-                    </span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </Panel>
+          <OpcionesMenu q={q} />
 
           {c && (
             <Panel>

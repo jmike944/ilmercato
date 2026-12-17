@@ -20,9 +20,14 @@ import {
   TAREAS_EVENTO,
   totales,
 } from "./catalogo";
-import { RESTAURANTES, type UnidadId } from "./grupo";
+import { RESTAURANTES, UNIDAD, type UnidadId } from "./grupo";
 import { mantenimientoInicial } from "./mantenimiento-semilla";
 import { campanasEnviadas } from "./campanas-semilla";
+// Meta (Facebook e Instagram): la demo abre sin cuenta conectada.
+import { metaInicial } from "./meta-semilla";
+// Cotizaciones: catálogo de menús y ejemplos de versiones, facturas y WhatsApp
+import { catalogoInicial } from "./menus-semilla";
+import { enriquecerCotizaciones } from "./cotizaciones-semilla";
 import type {
   Cliente,
   ControlEvento,
@@ -41,7 +46,7 @@ import type {
   TipoEvento,
 } from "./tipos";
 
-export const VERSION_DATOS = 24;
+export const VERSION_DATOS = 27;
 
 function aleatorio(semilla: number) {
   let a = semilla;
@@ -2482,10 +2487,13 @@ export function estadoInicial(): DemoState {
 
   const eventos = controlDeEventos(cotizaciones);
   marcarLiquidadas(cotizaciones, eventos);
+  // Cotizaciones: opciones de menú, versiones, facturas y envíos de ejemplo
+  enriquecerCotizaciones(cotizaciones, eventos);
 
   const enviadas = campanasEnviadas(clientes, interacciones, cotizaciones);
   interacciones.push(...enviadas.interacciones);
 
+  sinOpenTable(clientes, interacciones, reservas, espera);
   interacciones.sort((a, b) => b.fecha - a.fecha);
 
   return {
@@ -2519,12 +2527,72 @@ export function estadoInicial(): DemoState {
     plantillas: plantillasSemilla(),
     etiquetas: ETIQUETAS,
     campanas: enviadas.campanas,
+    // Meta: cuenta, listas mandadas como públicos y anuncios
+    meta: metaInicial(),
     acciones: {},
+    avisosEquipo: {},
     seguimientos: {},
     eventos,
     ...mantenimientoInicial(),
     openTableCargado: false,
+    // ─── Google Calendar (simulado): la demo abre sin conectar ───
+    googleCalendar: {
+      cuenta: null,
+      conectadoEn: null,
+      modo: "lugar",
+      ultimaSync: null,
+      compartir: {},
+    },
+    // Cotizaciones: menús y platillos
+    catalogo: catalogoInicial(),
   };
+}
+
+// ─── Unidades sin OpenTable ──────────────────────────────────────────────────
+// Solo Terraza Romana, Il Giardino, El Álamo y La Cantina tienen OpenTable. En
+// las demás, el call center captura la reserva en la plataforma y quien llega
+// sin reservar deja sus datos con el QR de la mesa. No hay lista de espera.
+
+function sinOpenTable(
+  clientes: Cliente[],
+  interacciones: Interaccion[],
+  reservas: ReservaHoy[],
+  espera: EntradaEspera[],
+) {
+  const sinOT = (u?: UnidadId) => !!u && !UNIDAD[u].openTable;
+  const primera = new Map<string, Interaccion>();
+  for (const i of interacciones) {
+    if (sinOT(i.unidad)) {
+      if (i.canal === "opentable") {
+        i.canal = "llamada";
+        if (i.tipo !== "no-llego")
+          i.detalle = "Reservó por el call center; quedó en la plataforma.";
+      } else if (i.canal === "espera") {
+        i.canal = "qr";
+        i.detalle = "Llegó sin reservar y dejó sus datos con el QR de la mesa.";
+      }
+    }
+    if (i.tipo === "reserva" || i.tipo === "sin-reserva" || i.tipo === "no-llego") {
+      const p = primera.get(i.clienteId);
+      if (!p || i.fecha < p.fecha) primera.set(i.clienteId, i);
+    }
+  }
+  for (const c of clientes) {
+    const p = primera.get(c.id);
+    if (!p || !sinOT(p.unidad)) continue;
+    if (c.origen !== "opentable" && c.origen !== "espera") continue;
+    c.origen = c.origen === "opentable" ? "llamada" : "qr";
+    if (c.consentimiento.lugar)
+      c.consentimiento.lugar =
+        c.origen === "llamada" ? "Call center" : "QR de la mesa";
+  }
+  for (const r of reservas) if (sinOT(r.unidad)) r.origen = "Call center";
+  for (const w of espera)
+    if (sinOT(w.unidad)) {
+      w.estado = "sentado";
+      w.estimado = 0;
+      w.sentadoEn = w.llegada;
+    }
 }
 
 export { AHORA };

@@ -45,8 +45,11 @@ export function fechaDeEtapa(q: Cotizacion, etapa: Cotizacion["etapa"]) {
 }
 
 export function pagosDe(q: Cotizacion, c: ControlEvento) {
-  const { total, anticipo } = totales(q.conceptos, q.anticipoPct);
+  const t = totales(q.conceptos, q.anticipoPct);
+  const total = t.total;
   const fechaAnticipo = fechaDeEtapa(q, "anticipo");
+  // Cotizaciones: si cambió después de pagar el anticipo, cuenta lo que sí pagó.
+  const anticipo = fechaAnticipo ? (q.anticipoPagado ?? t.anticipo) : t.anticipo;
   const otros = c.pagos.reduce((s, p) => s + p.monto, 0);
   const pagado = Math.min(total, (fechaAnticipo ? anticipo : 0) + otros);
   return {
