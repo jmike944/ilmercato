@@ -240,7 +240,7 @@ function BarrasPorHora({
 
 // ─── A quién atender primero ────────────────────────────────────────────────
 
-export const ICONO_MOTIVO: Record<Motivo["clave"], LucideIcon> = {
+const ICONO_MOTIVO: Record<Motivo["clave"], LucideIcon> = {
   evento: CalendarHeart,
   fecha: Cake,
   "no-llego": CircleAlert,

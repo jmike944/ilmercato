@@ -43,6 +43,7 @@ import {
   Pildoras,
   Pill,
   PuntoUnidad,
+  Recomendacion,
   Tile,
   Vacio,
 } from "@/components/kit";
@@ -50,8 +51,6 @@ import { InsigniaTitulo, PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 // Google Calendar (simulado)
 import { BotonGoogleCalendar, MarcaGoogle } from "./google-calendar";
-import { Portada } from "@/components/portada";
-import { textoDonde } from "@/components/cotizaciones/comun";
 
 type Vista = "proximos" | "calendario" | "pasaron";
 type Quien = "todos" | Organiza;
@@ -115,10 +114,10 @@ export function EventosVista() {
       {vista === "calendario" && <Calendario de={de} />}
       {vista === "pasaron" && <Pasaron lista={pasados} />}
 
-      {enAlcance(estado.sede, "terraza-romana") && (
+      {enAlcance(estado.sede, "terrazza-romana") && (
         <NotaDemo>
           Abre la Posada de fin de año de la planta: es mañana y falta cobrar el
-          saldo. En «Calendario», el 18 de diciembre la notaría pidió Terraza
+          saldo. En «Calendario», el 18 de diciembre la notaría pidió Terrazza
           Romana, que ya está apartada para esa posada.
         </NotaDemo>
       )}
@@ -160,6 +159,7 @@ function Proximos({ lista }: { lista: Cotizacion[] }) {
       ),
     }))
     .filter((x) => x.pend.length);
+  const urgente = conAtraso[0];
   const cuando = (ms: number) => {
     const d = diasEntre(reloj, ms);
     return d === 0 ? "hoy" : d === 1 ? "mañana" : `el ${fechaCorta(ms)}`;
@@ -173,33 +173,8 @@ function Proximos({ lista }: { lista: Cotizacion[] }) {
     else grupos.push({ nombre, eventos: [q] });
   }
 
-  const coordina = (q: Cotizacion) => {
-    const c = estado.eventos[q.id]?.coordinador;
-    return c && c !== "Sin asignar"
-      ? `Coordina ${c}.`
-      : "Todavía no tiene coordinador.";
-  };
-
   return (
     <>
-      <Portada
-        etiqueta="Eventos con pendientes atrasados"
-        diapositivas={conAtraso.slice(0, 3).map(({ q, pend }) => {
-          const dia = cuando(q.fechaEvento);
-          return {
-            id: q.id,
-            icono: AlertTriangle,
-            etiqueta:
-              pend.length === 1 ? "Pendiente atrasado" : "Pendientes atrasados",
-            titulo: q.titulo,
-            href: `/eventos/${q.id}`,
-            meta: `${dia.charAt(0).toUpperCase()}${dia.slice(1)}, ${textoDonde(q)}, ${q.invitados} invitados`,
-            texto: `Sigue pendiente: ${pend.map((p) => p.nombre.toLowerCase()).join(", ")}. ${coordina(q)}`,
-            accion: { texto: "Abrir evento", href: `/eventos/${q.id}` },
-          };
-        })}
-      />
-
       <Panel>
         <PanelHeader title="Los próximos 30 días" />
         <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:items-end">
@@ -241,6 +216,18 @@ function Proximos({ lista }: { lista: Cotizacion[] }) {
             </Tile>
           </div>
         </div>
+        {urgente && (
+          <Recomendacion className="mt-4" icono={<AlertTriangle />}>
+            <Link
+              href={`/eventos/${urgente.q.id}`}
+              className="underline underline-offset-2"
+            >
+              {urgente.q.titulo}
+            </Link>{" "}
+            es {cuando(urgente.q.fechaEvento)} y sigue pendiente:{" "}
+            {urgente.pend.map((p) => p.nombre.toLowerCase()).join(", ")}.
+          </Recomendacion>
+        )}
       </Panel>
 
       <Panel className="px-0 sm:px-0">

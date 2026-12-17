@@ -33,6 +33,7 @@ import type {
 } from "./data/tipos";
 import { UNIDAD, type Alcance, type Rol, type UnidadId } from "./data/grupo";
 import { filtrarPorSede } from "./sedes";
+import { useMontado } from "./montado";
 import type {
   CanalAviso,
   FechaDelAnio,
@@ -1379,6 +1380,9 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
 
 export function useDemo() {
   const d = useContext(Ctx);
+  // Una página puede hidratarse después de que se cargó lo guardado: mientras
+  // React hidrata, `listo` sigue en falso como en el HTML del servidor.
+  const montado = useMontado();
   if (!d) throw new Error("useDemo fuera de DemoProvider");
-  return d;
+  return montado || !d.listo ? d : { ...d, listo: false };
 }

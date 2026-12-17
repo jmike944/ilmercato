@@ -106,7 +106,7 @@ export function productoPorNombre(nombre: string) {
 
 /** Lo que cada restaurante suele pedir en un pedido normal. */
 export const HABITUAL: Record<UnidadId, [string, number][]> = {
-  "terraza-romana": [
+  "terrazza-romana": [
     ["rib-eye", 24],
     ["pollo", 32],
     ["camaron", 6],
@@ -133,7 +133,7 @@ export const HABITUAL: Record<UnidadId, [string, number][]> = {
     ["limon", 15],
     ["cerveza", 6],
   ],
-  "il-baco": [
+  "il-bacco": [
     ["pasta-seca", 40],
     ["parmigiano", 4],
     ["prosciutto", 4],
@@ -148,7 +148,7 @@ export const HABITUAL: Record<UnidadId, [string, number][]> = {
     ["aguacate", 15],
     ["cerveza", 8],
   ],
-  "hugos-la-huerta": [
+  "hugos-la-juerta": [
     ["verdura", 70],
     ["huevo", 20],
     ["aguacate", 20],
@@ -167,7 +167,7 @@ export const HABITUAL: Record<UnidadId, [string, number][]> = {
     ["croissant", 120],
     ["mantequilla", 4],
   ],
-  "terraza-romana-centro": [
+  "terrazza-romana-centro": [
     ["rib-eye", 6],
     ["pasta-fresca", 20],
     ["jitomate", 20],

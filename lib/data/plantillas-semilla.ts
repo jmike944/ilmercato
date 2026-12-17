@@ -33,7 +33,7 @@ export function plantillasSemilla(): Plantilla[] {
       actualizada: dias(-30),
       asunto: "Tu cumpleaños se celebra en {restaurante}",
       preencabezado: "El postre y el brindis van por nuestra cuenta",
-      marca: "terraza-romana",
+      marca: "terrazza-romana",
       titulo: "Feliz cumpleaños, {nombre}",
       cuerpo:
         "Queremos celebrarte. Reserva para la semana de tu cumpleaños y te esperamos con postre y brindis de la casa para tu mesa.\n\nVálido presentando este correo, para mesas de hasta 8 personas.",

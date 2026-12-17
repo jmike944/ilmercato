@@ -87,45 +87,45 @@ const ESTACION = [
 ];
 
 const VENTA_BASE: Record<UnidadId, number> = {
-  "terraza-romana": 3_400_000,
+  "terrazza-romana": 3_400_000,
   "il-giardino": 1_650_000,
   "il-conde": 1_900_000,
-  "il-baco": 1_250_000,
+  "il-bacco": 1_250_000,
   "el-alamo": 1_300_000,
-  "hugos-la-huerta": 1_150_000,
+  "hugos-la-juerta": 1_150_000,
   "la-cantina": 980_000,
   cafeteria: 420_000,
-  "terraza-romana-centro": 1_200_000,
+  "terrazza-romana-centro": 1_200_000,
   "il-conde-centro": 860_000,
   "barrica-de-fuego": 1_050_000,
   silveri: 2_100_000,
 };
 
 const CRECIMIENTO: Record<UnidadId, number> = {
-  "terraza-romana": 0.07,
+  "terrazza-romana": 0.07,
   "il-giardino": 0.04,
   "il-conde": 0.09,
-  "il-baco": -0.03,
+  "il-bacco": -0.03,
   "el-alamo": 0.02,
-  "hugos-la-huerta": 0.05,
+  "hugos-la-juerta": 0.05,
   "la-cantina": 0.11,
   cafeteria: 0.06,
-  "terraza-romana-centro": 0.14,
+  "terrazza-romana-centro": 0.14,
   "il-conde-centro": 0.08,
   "barrica-de-fuego": 0.03,
   silveri: 0.12,
 };
 
 const TICKET: Record<UnidadId, number> = {
-  "terraza-romana": 690,
+  "terrazza-romana": 690,
   "il-giardino": 540,
   "il-conde": 610,
-  "il-baco": 720,
+  "il-bacco": 720,
   "el-alamo": 480,
-  "hugos-la-huerta": 450,
+  "hugos-la-juerta": 450,
   "la-cantina": 380,
   cafeteria: 190,
-  "terraza-romana-centro": 620,
+  "terrazza-romana-centro": 620,
   "il-conde-centro": 560,
   "barrica-de-fuego": 820,
   silveri: 0,
@@ -187,7 +187,7 @@ function valor(
     case "eventos": {
       const peso: Partial<Record<UnidadId, number>> = {
         silveri: 1,
-        "terraza-romana": 0.28,
+        "terrazza-romana": 0.28,
         "il-conde": 0.12,
         "il-giardino": 0.16,
         "la-cantina": 0.08,

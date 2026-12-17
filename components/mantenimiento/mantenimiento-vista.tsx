@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, Check, Plus, Scale } from "lucide-react";
+import { AlertTriangle, Check, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDemo } from "@/lib/store";
 import { enAlcance } from "@/lib/sedes";
@@ -43,7 +43,6 @@ import {
 import { InsigniaTitulo, PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { NuevaOrden, PillEstadoOrden, PillPrioridad } from "./comun";
-import { Portada, type Diapositiva } from "@/components/portada";
 
 type Vista = "ordenes" | "preventivo" | "equipos" | "cerradas";
 
@@ -112,9 +111,9 @@ export function MantenimientoVista() {
       {vista === "equipos" && <Equipos />}
       {vista === "cerradas" && <Cerradas lista={cerradas} />}
 
-      {enAlcance(estado.sede, "terraza-romana") && (
+      {enAlcance(estado.sede, "terrazza-romana") && (
         <NotaDemo>
-          Abre la orden OT-0412 de la cámara de Terraza Romana: tiene tres
+          Abre la orden OT-0412 de la cámara de Terrazza Romana: tiene tres
           cotizaciones de proveedores y una pasa del límite que autoriza
           dirección. Cambia de rol a Mantenimiento para verlo como técnico.
         </NotaDemo>
@@ -179,48 +178,8 @@ function Abiertas({ lista }: { lista: OrdenTrabajo[] }) {
     .map((g) => ({ ...g, ordenes: g.ordenes.sort(ordenar) }))
     .filter((g) => g.ordenes.length);
 
-  // La portada: primero decidir si reparar o reemplazar, luego lo que detiene el servicio.
-  const portada: Diapositiva[] = [
-    ...(camara && expCamara?.equipo
-      ? [
-          {
-            id: camara.id,
-            icono: Scale,
-            etiqueta: "Reparar o reemplazar",
-            titulo: `${expCamara.equipo.nombre} de ${nombreUnidad(camara.unidad, false)}`,
-            href: `/mantenimiento/${camara.id}`,
-            meta: `${camara.folio}, ${plural(expCamara.fallas12, "falla", "fallas")} en 12 meses`,
-            texto: `Lleva ${dineroCorto(expCamara.gasto12)} en reparaciones en 12 meses. Ya tiene ${plural(camara.cotizaciones.length, "cotización", "cotizaciones")} de proveedores para comparar.`,
-            accion: {
-              texto: "Comparar opciones",
-              href: `/mantenimiento/${camara.id}`,
-            },
-          },
-        ]
-      : []),
-    ...lista
-      .filter(
-        (o) =>
-          o.id !== camara?.id &&
-          (o.detieneServicio || o.prioridad === "urgente"),
-      )
-      .sort(ordenar)
-      .map((o) => ({
-        id: o.id,
-        icono: AlertTriangle,
-        etiqueta: o.detieneServicio ? "Detiene el servicio" : "Urgente",
-        titulo: o.titulo,
-        href: `/mantenimiento/${o.id}`,
-        meta: `${o.folio}, ${nombreUnidad(o.unidad)}, ${o.area}`,
-        texto: `${o.asignado ? `La atiende ${o.asignado}.` : "Todavía no tiene técnico asignado."}${fueraDeTiempo(o, reloj) ? " Ya pasó el tiempo para resolverla." : ""}`,
-        accion: { texto: "Abrir orden", href: `/mantenimiento/${o.id}` },
-      })),
-  ].slice(0, 3);
-
   return (
     <>
-      <Portada etiqueta="Lo primero en mantenimiento" diapositivas={portada} />
-
       <Panel>
         <PanelHeader title="Hoy en los restaurantes" />
         <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:items-end">
@@ -265,7 +224,22 @@ function Abiertas({ lista }: { lista: OrdenTrabajo[] }) {
             </Tile>
           </div>
         </div>
-        {sinAsignar > 0 && portada.length === 0 && (
+        {camara && expCamara?.equipo && (
+          <Recomendacion className="mt-4" icono={<AlertTriangle />}>
+            La {expCamara.equipo.nombre.toLowerCase()} de{" "}
+            {nombreUnidad(camara.unidad, false)} lleva{" "}
+            {plural(expCamara.fallas12, "falla", "fallas")} en 12 meses y{" "}
+            {dineroCorto(expCamara.gasto12)} en reparaciones.{" "}
+            <Link
+              href={`/mantenimiento/${camara.id}`}
+              className="underline underline-offset-2"
+            >
+              Compara reparar contra reemplazar en {camara.folio}
+            </Link>
+            .
+          </Recomendacion>
+        )}
+        {sinAsignar > 0 && !camara && (
           <Recomendacion className="mt-4" icono={<AlertTriangle />}>
             {plural(sinAsignar, "orden sigue", "órdenes siguen")} sin técnico
             asignado.

@@ -104,10 +104,10 @@ const EJEMPLOS: { texto: string; p: Pregunta }[] = [
     },
   },
   {
-    texto: "¿Cómo va el ticket en Terraza Romana?",
+    texto: "¿Cómo va el ticket en Terrazza Romana?",
     p: {
       metrica: "ticket",
-      ambito: "terraza-romana",
+      ambito: "terrazza-romana",
       por: "mes",
       contra: "anterior",
     },

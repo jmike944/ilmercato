@@ -131,7 +131,7 @@ export interface Destino {
  */
 export type DondeId =
   | "il-giardino"
-  | "terraza-romana"
+  | "terrazza-romana"
   | "il-conde"
   | "la-cantina"
   | "barrica-de-fuego"
@@ -141,7 +141,7 @@ export type DondeId =
 
 export const DONDE: { id: DondeId; nombre: string; organiza: Organiza }[] = [
   { id: "il-giardino", nombre: "Il Giardino", organiza: "il-mercato" },
-  { id: "terraza-romana", nombre: "Terraza Romana", organiza: "il-mercato" },
+  { id: "terrazza-romana", nombre: "Terrazza Romana", organiza: "il-mercato" },
   { id: "il-conde", nombre: "Il Conde", organiza: "il-mercato" },
   { id: "la-cantina", nombre: "La Cantina", organiza: "il-mercato" },
   {
@@ -173,10 +173,10 @@ export const LUGARES: Lugar[] = [
     donde: "il-giardino",
   },
   {
-    nombre: "Terraza Romana",
-    unidad: "terraza-romana",
+    nombre: "Terrazza Romana",
+    unidad: "terrazza-romana",
     organiza: "il-mercato",
-    donde: "terraza-romana",
+    donde: "terrazza-romana",
   },
   {
     nombre: "Il Conde",
