@@ -3,35 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
-import {
-  CalendarHeart,
-  Check,
-  FileSpreadsheet,
-  FileText,
-  History,
-  Send,
-  Sparkles,
-  Store,
-  Upload,
-  X,
-} from "lucide-react";
+import { Check, FileSpreadsheet, Send, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDemo } from "@/lib/store";
 import { SEDES, nombreUnidad, UNIDAD, type UnidadId } from "@/lib/data/grupo";
-import {
-  diaCorto,
-  fechaCorta,
-  faltan,
-  hace,
-  hora,
-  telefonoOculto,
-} from "@/lib/formato";
-import {
-  ESTADO_CLIENTE,
-  llenarPlantilla,
-  primerNombre,
-  type ResumenCliente,
-} from "@/lib/selectores";
+import { diaCorto, hora } from "@/lib/formato";
+import { llenarPlantilla, primerNombre } from "@/lib/selectores";
 import {
   INICIO_AYER,
   gruposAyer,
@@ -42,7 +19,6 @@ import {
   type GrupoAyer,
   type Invitado,
   type Motivo,
-  eventoConfirmado,
 } from "@/lib/hoy";
 import {
   Avatar,
@@ -55,7 +31,6 @@ import {
   PanelHeader,
   Pildoras,
   Pill,
-  Recomendacion,
   Tile,
   Vacio,
 } from "@/components/kit";
@@ -151,7 +126,6 @@ function Hoy({
 }) {
   const { estado, resumenes, accionar } = useDemo();
   const [filtro, setFiltro] = useState<"atender" | "todos">("atender");
-  const [seleccion, setSeleccion] = useState<string | null>(null);
 
   const filas = invitados
     .map((inv) => ({
@@ -170,7 +144,6 @@ function Hoy({
   const conReserva = invitados.filter(
     (i) => !i.fuente.startsWith("Sin"),
   ).length;
-  const sel = filas.find((f) => f.inv.id === seleccion);
 
   const hacer = (inv: Invitado, m: Motivo) => {
     if (!m.accion) return;
@@ -179,246 +152,215 @@ function Hoy({
   };
 
   return (
-    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
-      <div className="flex min-w-0 flex-col gap-4">
-        <Panel>
-          <PanelHeader
-            title="Quiénes vienen hoy"
-            right={
-              <span className="text-[12.5px] text-muted-foreground">
-                Del archivo de OpenTable de esta mañana
-              </span>
-            }
-          />
-          <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-3">
-              <Cifra>{filas.length}</Cifra>
-              <span className="text-[13.5px] text-muted-foreground">
-                {recurrentes} ya son clientes, {nuevos}{" "}
-                {nuevos === 1 ? "viene" : "vienen"} por primera vez
-              </span>
-              {pendientes.length > 0 && (
-                <Pill tono="talavera">{pendientes.length} para atender</Pill>
-              )}
-            </div>
-            <dl className="flex gap-6 text-[12.5px] sm:text-right">
-              <div>
-                <dt className="text-muted-foreground">Con reservación</dt>
-                <dd className="num text-[15px]">{conReserva}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Sin reservación</dt>
-                <dd className="num text-[15px]">{filas.length - conReserva}</dd>
-              </div>
-            </dl>
+    <div className="flex min-w-0 flex-col gap-4">
+      <Panel>
+        <PanelHeader
+          title="Quiénes vienen hoy"
+          right={
+            <span className="text-[12.5px] text-muted-foreground">
+              Del archivo de OpenTable de esta mañana
+            </span>
+          }
+        />
+        <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <Cifra>{filas.length}</Cifra>
+            <span className="text-[13.5px] text-muted-foreground">
+              {recurrentes} ya son clientes, {nuevos}{" "}
+              {nuevos === 1 ? "viene" : "vienen"} por primera vez
+            </span>
+            {pendientes.length > 0 && (
+              <Pill tono="talavera">{pendientes.length} para atender</Pill>
+            )}
           </div>
-          <BarraSegmentos
-            className="mt-5"
-            segmentos={[
-              {
-                valor: recurrentes,
-                color: "var(--talavera)",
-                etiqueta: "Ya son clientes",
-              },
-              {
-                valor: nuevos,
-                color: "var(--albahaca)",
-                etiqueta: "Primera vez",
-              },
-              {
-                valor: sinTelefono,
-                color: "var(--chile)",
-                etiqueta: "Sin teléfono en OpenTable",
-              },
-            ]}
-          />
-          <Nota className="mt-4">
-            OpenTable sigue operando las mesas: reservaciones, lista de espera y
-            quién se sienta. Aquí solo se ve quién es cada cliente y qué hacer
-            con él. Para que alguien aparezca con su historial basta con que la
-            hostess capture su teléfono en OpenTable.
-          </Nota>
-        </Panel>
-
-        <Panel className="px-0 sm:px-0">
-          <PanelHeader
-            className="px-5 sm:px-6"
-            title={
-              filtro === "atender" ? "Para atender hoy" : "Todos los de hoy"
-            }
-            count={
-              filtro === "atender"
-                ? `${pendientes.length} de ${conAccion.length} pendientes`
-                : `${filas.length} clientes`
-            }
-            right={
-              <Pildoras
-                etiqueta="Filtro de clientes"
-                valor={filtro}
-                onChange={setFiltro}
-                opciones={[
-                  {
-                    id: "atender",
-                    nombre: "Para atender",
-                    cuenta: conAccion.length,
-                  },
-                  { id: "todos", nombre: "Todos", cuenta: filas.length },
-                ]}
-              />
-            }
-          />
-          {visibles.length === 0 ? (
-            <div className="px-5 pt-4 sm:px-6">
-              <Vacio titulo="Nadie con algo pendiente">
-                Hoy no viene nadie con evento confirmado, fecha especial o que
-                regrese después de meses.
-              </Vacio>
+          <dl className="flex gap-6 text-[12.5px] sm:text-right">
+            <div>
+              <dt className="text-muted-foreground">Con reservación</dt>
+              <dd className="num text-[15px]">{conReserva}</dd>
             </div>
-          ) : (
-            <>
-              <ul className="mt-3 md:hidden">
-                {visibles.map(({ inv, r, m }) => (
-                  <li key={inv.id} className="border-t px-5 py-4">
-                    <p className="flex items-baseline gap-2 text-[12.5px]">
-                      <span className="num text-[15px]">{hora(inv.hora)}</span>
-                      <span
-                        className={
-                          inv.sinMesa ? "text-chile" : "text-muted-foreground"
-                        }
-                      >
-                        {inv.situacion}
-                      </span>
-                    </p>
-                    <button
-                      type="button"
-                      className="mt-1 text-left text-[15px] outline-none hover:underline focus-visible:underline"
-                      onClick={() => setSeleccion(inv.id)}
-                    >
-                      {r?.cliente.nombre}
-                    </button>
-                    <p className="text-[12px] text-muted-foreground">
-                      {inv.personas} personas, {inv.fuente.toLowerCase()}
-                    </p>
-                    <div className="mt-2.5">
-                      <Pill tono={m.tono}>{m.etiqueta}</Pill>
-                      <p className="mt-1.5 text-[13px] leading-snug text-muted-foreground">
-                        {m.texto}
-                      </p>
-                    </div>
-                    {m.accion && (
-                      <div className="mt-3">
-                        <AccionFila
-                          m={m}
-                          hecho={estado.acciones[inv.clienteId]?.texto}
-                          onHacer={() => hacer(inv, m)}
-                        />
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-3 hidden overflow-x-auto md:block">
-                <table className="w-full min-w-[680px] text-left text-[13.5px]">
-                  <thead className="text-[12px] text-muted-foreground">
-                    <tr className="border-b">
-                      <th className="w-24 py-2.5 pr-3 pl-5 font-normal sm:pl-6">
-                        Hora
-                      </th>
-                      <th className="px-3 py-2.5 font-normal">Cliente</th>
-                      <th className="px-3 py-2.5 font-normal">Qué saber</th>
-                      <th className="py-2.5 pr-5 pl-3 text-right font-normal sm:pr-6">
-                        <span className="sr-only">Acción</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visibles.map(({ inv, r, m }) => {
-                      const hecho = estado.acciones[inv.clienteId];
-                      return (
-                        <tr
-                          key={inv.id}
-                          onClick={() => setSeleccion(inv.id)}
-                          className={cn(
-                            "cursor-pointer border-b align-top transition-colors last:border-0 hover:bg-tile",
-                            seleccion === inv.id && "bg-tile",
-                          )}
-                        >
-                          <td className="py-3.5 pr-3 pl-5 sm:pl-6">
-                            <span className="num text-[15px]">
-                              {hora(inv.hora)}
-                            </span>
-                            <span
-                              className={cn(
-                                "block text-[12px] whitespace-nowrap",
-                                inv.sinMesa
-                                  ? "text-chile"
-                                  : "text-muted-foreground",
-                              )}
-                            >
-                              {inv.situacion}
-                            </span>
-                          </td>
-                          <td className="px-3 py-3.5">
-                            <button
-                              type="button"
-                              className="text-left text-[14.5px] outline-none hover:underline focus-visible:underline"
-                              onClick={() => setSeleccion(inv.id)}
-                            >
-                              {r?.cliente.nombre}
-                            </button>
-                            <span className="block text-[12px] text-muted-foreground">
-                              {inv.personas} personas,{" "}
-                              {inv.fuente.toLowerCase()}
-                            </span>
-                          </td>
-                          <td className="px-3 py-3.5">
-                            <Pill tono={m.tono}>{m.etiqueta}</Pill>
-                            <p className="mt-1.5 max-w-[42ch] text-[13px] leading-snug text-muted-foreground">
-                              {m.texto}
-                            </p>
-                          </td>
-                          <td
-                            className="py-3.5 pr-5 pl-3 text-right sm:pr-6"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <AccionFila
-                              m={m}
-                              hecho={hecho?.texto}
-                              onHacer={() => hacer(inv, m)}
-                            />
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-        </Panel>
-      </div>
+            <div>
+              <dt className="text-muted-foreground">Sin reservación</dt>
+              <dd className="num text-[15px]">{filas.length - conReserva}</dd>
+            </div>
+          </dl>
+        </div>
+        <BarraSegmentos
+          className="mt-5"
+          segmentos={[
+            {
+              valor: recurrentes,
+              color: "var(--talavera)",
+              etiqueta: "Ya son clientes",
+            },
+            {
+              valor: nuevos,
+              color: "var(--albahaca)",
+              etiqueta: "Primera vez",
+            },
+            {
+              valor: sinTelefono,
+              color: "var(--chile)",
+              etiqueta: "Sin teléfono en OpenTable",
+            },
+          ]}
+        />
+        <Nota className="mt-4">
+          OpenTable sigue operando las mesas: reservaciones, lista de espera y
+          quién se sienta. Aquí solo se ve quién es cada cliente y qué hacer con
+          él. Para que alguien aparezca con su historial basta con que la
+          hostess capture su teléfono en OpenTable.
+        </Nota>
+      </Panel>
 
-      <div className="flex flex-col gap-4">
-        {sel ? (
-          <Detalle
-            inv={sel.inv}
-            r={sel.r}
-            m={sel.m}
-            onCerrar={() => setSeleccion(null)}
-            onHacer={() => hacer(sel.inv, sel.m)}
-          />
-        ) : visibles.length > 0 ? (
-          <Panel>
-            <p className="text-[13.5px] leading-snug text-muted-foreground">
-              Elige a alguien de la lista para ver su historial y qué hacer.
-            </p>
-          </Panel>
-        ) : null}
-        <NotaDemo>
-          Héctor Galindo come hoy a las 14:30 y su posada es mañana: avísale al
-          coordinador para que pase a saludar.
-        </NotaDemo>
-      </div>
+      <NotaDemo>
+        Héctor Galindo come hoy a las 14:30 y su posada es mañana: avísale al
+        coordinador para que pase a saludar.
+      </NotaDemo>
+
+      <Panel className="px-0 sm:px-0">
+        <PanelHeader
+          className="px-5 sm:px-6"
+          title={filtro === "atender" ? "Para atender hoy" : "Todos los de hoy"}
+          count={
+            filtro === "atender"
+              ? `${pendientes.length} de ${conAccion.length} pendientes`
+              : `${filas.length} clientes`
+          }
+          right={
+            <Pildoras
+              etiqueta="Filtro de clientes"
+              valor={filtro}
+              onChange={setFiltro}
+              opciones={[
+                {
+                  id: "atender",
+                  nombre: "Para atender",
+                  cuenta: conAccion.length,
+                },
+                { id: "todos", nombre: "Todos", cuenta: filas.length },
+              ]}
+            />
+          }
+        />
+        {visibles.length === 0 ? (
+          <div className="px-5 pt-4 sm:px-6">
+            <Vacio titulo="Nadie con algo pendiente">
+              Hoy no viene nadie con evento confirmado, fecha especial o que
+              regrese después de meses.
+            </Vacio>
+          </div>
+        ) : (
+          <>
+            <ul className="mt-3 md:hidden">
+              {visibles.map(({ inv, r, m }) => (
+                <li key={inv.id} className="border-t px-5 py-4">
+                  <p className="flex items-baseline gap-2 text-[12.5px]">
+                    <span className="num text-[15px]">{hora(inv.hora)}</span>
+                    <span
+                      className={
+                        inv.sinMesa ? "text-chile" : "text-muted-foreground"
+                      }
+                    >
+                      {inv.situacion}
+                    </span>
+                  </p>
+                  <Link
+                    href={`/clientes/${inv.clienteId}`}
+                    className="mt-1 block text-[15px] outline-none hover:underline focus-visible:underline"
+                  >
+                    {r?.cliente.nombre}
+                  </Link>
+                  <p className="text-[12px] text-muted-foreground">
+                    {inv.personas} personas, {inv.fuente.toLowerCase()}
+                  </p>
+                  <div className="mt-2.5">
+                    <Pill tono={m.tono}>{m.etiqueta}</Pill>
+                    <p className="mt-1.5 text-[13px] leading-snug text-muted-foreground">
+                      {m.texto}
+                    </p>
+                  </div>
+                  {m.accion && (
+                    <div className="mt-3">
+                      <AccionFila
+                        m={m}
+                        hecho={estado.acciones[inv.clienteId]?.texto}
+                        onHacer={() => hacer(inv, m)}
+                      />
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-3 hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[680px] text-left text-[13.5px]">
+                <thead className="text-[12px] text-muted-foreground">
+                  <tr className="border-b">
+                    <th className="w-24 py-2.5 pr-3 pl-5 font-normal sm:pl-6">
+                      Hora
+                    </th>
+                    <th className="px-3 py-2.5 font-normal">Cliente</th>
+                    <th className="px-3 py-2.5 font-normal">Qué saber</th>
+                    <th className="py-2.5 pr-5 pl-3 text-right font-normal sm:pr-6">
+                      <span className="sr-only">Acción</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibles.map(({ inv, r, m }) => {
+                    const hecho = estado.acciones[inv.clienteId];
+                    return (
+                      <tr
+                        key={inv.id}
+                        className="border-b align-top last:border-0"
+                      >
+                        <td className="py-3.5 pr-3 pl-5 sm:pl-6">
+                          <span className="num text-[15px]">
+                            {hora(inv.hora)}
+                          </span>
+                          <span
+                            className={cn(
+                              "block text-[12px] whitespace-nowrap",
+                              inv.sinMesa
+                                ? "text-chile"
+                                : "text-muted-foreground",
+                            )}
+                          >
+                            {inv.situacion}
+                          </span>
+                        </td>
+                        <td className="px-3 py-3.5">
+                          <Link
+                            href={`/clientes/${inv.clienteId}`}
+                            className="text-[14.5px] outline-none hover:underline focus-visible:underline"
+                          >
+                            {r?.cliente.nombre}
+                          </Link>
+                          <span className="block text-[12px] text-muted-foreground">
+                            {inv.personas} personas, {inv.fuente.toLowerCase()}
+                          </span>
+                        </td>
+                        <td className="px-3 py-3.5">
+                          <Pill tono={m.tono}>{m.etiqueta}</Pill>
+                          <p className="mt-1.5 max-w-[60ch] text-[13px] leading-snug text-muted-foreground">
+                            {m.texto}
+                          </p>
+                        </td>
+                        <td className="py-3.5 pr-5 pl-3 text-right sm:pr-6">
+                          <AccionFila
+                            m={m}
+                            hecho={hecho?.texto}
+                            onHacer={() => hacer(inv, m)}
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </Panel>
     </div>
   );
 }
@@ -444,133 +386,6 @@ function AccionFila({
     <Button variant="outline" size="sm" onClick={onHacer}>
       {m.accion.boton}
     </Button>
-  );
-}
-
-function Detalle({
-  inv,
-  r,
-  m,
-  onCerrar,
-  onHacer,
-}: {
-  inv: Invitado;
-  r: ResumenCliente | undefined;
-  m: Motivo;
-  onCerrar: () => void;
-  onHacer: () => void;
-}) {
-  const { estado } = useDemo();
-  const previas = previasA(r);
-  const ultima = previas[0];
-  const fecha = r?.proximaFecha;
-  const evento = eventoConfirmado(estado, inv.clienteId);
-  const hecho = estado.acciones[inv.clienteId];
-  if (!r) return null;
-
-  return (
-    <Panel>
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Avatar nombre={r.cliente.nombre} className="size-11 text-[14px]" />
-          <div>
-            <h2 className="text-[17px] leading-tight">{r.cliente.nombre}</h2>
-            <p className="num mt-0.5 text-[12.5px] text-muted-foreground">
-              {telefonoOculto(r.cliente.telefono)}
-            </p>
-          </div>
-        </div>
-        <Button
-          variant="outline"
-          size="icon-sm"
-          aria-label="Cerrar"
-          onClick={onCerrar}
-        >
-          <X />
-        </Button>
-      </div>
-
-      <div className="mt-4 grid grid-cols-2 gap-2.5">
-        <Tile>
-          <p className="text-[12px] text-muted-foreground">
-            Visitas antes de hoy
-          </p>
-          <p className="display mt-1 text-[28px] leading-none">
-            {previas.length}
-          </p>
-        </Tile>
-        <Tile>
-          <p className="text-[12px] text-muted-foreground">Hoy</p>
-          <p className="mt-1.5 text-[14px] leading-tight">
-            <span className="num">{hora(inv.hora)}</span>, {inv.personas}{" "}
-            personas
-          </p>
-          <p className="text-[12px] text-muted-foreground">{inv.situacion}</p>
-        </Tile>
-      </div>
-
-      <ul className="mt-4 flex flex-col gap-2">
-        <li className="flex items-center gap-3 rounded-xl border bg-tile px-3 py-2.5 text-[13px]">
-          <IconoCaja>
-            <History />
-          </IconoCaja>
-          {previas.length
-            ? `${ESTADO_CLIENTE[r.estado]}, ha ido a ${r.unidades.length} ${r.unidades.length === 1 ? "restaurante" : "restaurantes"} del grupo`
-            : "Primera visita al grupo"}
-        </li>
-        {ultima && (
-          <li className="flex items-center gap-3 rounded-xl border bg-tile px-3 py-2.5 text-[13px]">
-            <IconoCaja>
-              <Store />
-            </IconoCaja>
-            La vez anterior: {fechaCorta(ultima.fecha)}, en{" "}
-            {nombreUnidad(ultima.unidad)} ({hace(ultima.fecha)})
-          </li>
-        )}
-        {fecha && fecha.dias <= 30 && (
-          <li className="flex items-center gap-3 rounded-xl border bg-tile px-3 py-2.5 text-[13px]">
-            <IconoCaja>
-              <CalendarHeart />
-            </IconoCaja>
-            {fecha.tipo === "cumpleanos" ? "Cumpleaños" : "Aniversario"} el{" "}
-            {fechaCorta(fecha.ms)} ({faltan(fecha.ms)})
-          </li>
-        )}
-        {evento && (
-          <li className="flex items-center gap-3 rounded-xl border bg-tile px-3 py-2.5 text-[13px]">
-            <IconoCaja>
-              <FileText />
-            </IconoCaja>
-            <Link href={`/eventos/${evento.id}`} className="hover:underline">
-              {evento.titulo}, {fechaCorta(evento.fechaEvento)}
-            </Link>
-          </li>
-        )}
-      </ul>
-
-      <Recomendacion className="mt-4" icono={<Sparkles />}>
-        {m.texto}
-      </Recomendacion>
-
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
-        <Link
-          href={`/clientes/${r.cliente.id}`}
-          className="text-[13px] text-talavera-ink underline-offset-2 hover:underline"
-        >
-          Ver perfil completo
-        </Link>
-        {m.accion &&
-          (hecho ? (
-            <Pill tono="ok" icono={<Check />}>
-              {hecho.texto}
-            </Pill>
-          ) : (
-            <Button variant="talavera" onClick={onHacer}>
-              {m.accion.boton}
-            </Button>
-          ))}
-      </div>
-    </Panel>
   );
 }
 
