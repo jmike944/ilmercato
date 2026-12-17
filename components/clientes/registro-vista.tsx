@@ -4,9 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
 import { Download, ExternalLink, PhoneCall, QrCode } from "lucide-react";
 import { useDemo } from "@/lib/store";
+import { enAlcance, unidadesEnAlcance } from "@/lib/sedes";
 import { useMontado } from "@/lib/montado";
 import Cargando from "@/app/(app)/loading";
-import { RESTAURANTES, nombreUnidad, type UnidadId } from "@/lib/data/grupo";
+import { nombreUnidad, type UnidadId } from "@/lib/data/grupo";
 import { invitadosDeHoy } from "@/lib/hoy";
 import { numero } from "@/lib/formato";
 import {
@@ -18,6 +19,7 @@ import {
   PanelHeader,
   Pill,
   Tile,
+  Vacio,
 } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,20 +31,24 @@ import { EncabezadoClientes } from "./encabezado";
 /** Cómo entra cada cliente al perfil único, con o sin OpenTable. */
 export function RegistroVista() {
   const { estado } = useDemo();
-  const [qr, setQr] = useState<UnidadId>(SIN_OPENTABLE[0]);
+  const conQr = SIN_OPENTABLE.filter((u) => enAlcance(estado.sede, u));
+  const [eleccion, setQr] = useState<UnidadId>(SIN_OPENTABLE[0]);
+  const qr = conQr.includes(eleccion) ? eleccion : conQr[0];
   const [registro, setRegistro] = useState(false);
 
   const filas = useMemo(
     () =>
-      RESTAURANTES.map((u) => {
-        const hoy = invitadosDeHoy(estado, u.id);
-        return {
-          u,
-          reservas: hoy.filter((i) => !i.fuente.startsWith("Sin")).length,
-          sinReserva: hoy.filter((i) => i.fuente.startsWith("Sin")).length,
-          sinDatos: estado.sinDatos[u.id] ?? 0,
-        };
-      }),
+      unidadesEnAlcance(estado.sede)
+        .filter((u) => u.id !== "silveri")
+        .map((u) => {
+          const hoy = invitadosDeHoy(estado, u.id);
+          return {
+            u,
+            reservas: hoy.filter((i) => !i.fuente.startsWith("Sin")).length,
+            sinReserva: hoy.filter((i) => i.fuente.startsWith("Sin")).length,
+            sinDatos: estado.sinDatos[u.id] ?? 0,
+          };
+        }),
     [estado],
   );
   const montado = useMontado();
@@ -53,10 +59,12 @@ export function RegistroVista() {
       <EncabezadoClientes
         actual="/clientes/registro"
         acciones={
-          <Button variant="outline" onClick={() => setRegistro(true)}>
-            <PhoneCall />
-            Registrar reserva por teléfono
-          </Button>
+          qr && (
+            <Button variant="outline" onClick={() => setRegistro(true)}>
+              <PhoneCall />
+              Registrar reserva por teléfono
+            </Button>
+          )
         }
       />
 
@@ -69,6 +77,13 @@ export function RegistroVista() {
               <span className="text-[12.5px] text-muted-foreground">Hoy</span>
             }
           />
+          {!filas.length && (
+            <div className="mt-3 px-5 sm:px-6">
+              <Vacio titulo="Esta sede no recibe comensales">
+                Silveri es catering: sus clientes entran por Cotizaciones.
+              </Vacio>
+            </div>
+          )}
           <ul className="mt-3">
             {filas.map(({ u, reservas, sinReserva, sinDatos }) => (
               <li
@@ -95,29 +110,31 @@ export function RegistroVista() {
         </Panel>
 
         <div className="flex flex-col gap-4">
-          <Panel>
-            <PanelHeader title="QR de la mesa" />
-            <p className="mt-2 text-[13px] leading-snug text-muted-foreground">
-              Va en cada mesa y en el ticket de los restaurantes sin OpenTable.
-              El cliente lo escanea y deja nombre, WhatsApp y cumpleaños a
-              cambio de su factura y un detalle.
-            </p>
-            <label className="mt-4 flex flex-col gap-1.5 text-[13px]">
-              Restaurante
-              <select
-                value={qr}
-                onChange={(e) => setQr(e.target.value as UnidadId)}
-                className="h-10 w-full rounded-xl border bg-card px-3 text-[14px] outline-none focus-visible:border-talavera focus-visible:ring-3 focus-visible:ring-talavera/20"
-              >
-                {SIN_OPENTABLE.map((u) => (
-                  <option key={u} value={u}>
-                    {nombreUnidad(u)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <CodigoQr unidad={qr} />
-          </Panel>
+          {qr && (
+            <Panel>
+              <PanelHeader title="QR de la mesa" />
+              <p className="mt-2 text-[13px] leading-snug text-muted-foreground">
+                Va en cada mesa y en el ticket de los restaurantes sin
+                OpenTable. El cliente lo escanea y deja nombre, WhatsApp y
+                cumpleaños a cambio de su factura y un detalle.
+              </p>
+              <label className="mt-4 flex flex-col gap-1.5 text-[13px]">
+                Restaurante
+                <select
+                  value={qr}
+                  onChange={(e) => setQr(e.target.value as UnidadId)}
+                  className="h-10 w-full rounded-xl border bg-card px-3 text-[14px] outline-none focus-visible:border-talavera focus-visible:ring-3 focus-visible:ring-talavera/20"
+                >
+                  {conQr.map((u) => (
+                    <option key={u} value={u}>
+                      {nombreUnidad(u)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <CodigoQr unidad={qr} />
+            </Panel>
+          )}
 
           <Panel>
             <PanelHeader title="Otras fuentes" />
@@ -222,12 +239,7 @@ function CodigoQr({ unidad }: { unidad: UnidadId }) {
           <ExternalLink />
           Ver lo que ve el cliente
         </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={descargar}
-          disabled={!svg}
-        >
+        <Button variant="outline" size="sm" onClick={descargar} disabled={!svg}>
           <Download />
           Descargar
         </Button>

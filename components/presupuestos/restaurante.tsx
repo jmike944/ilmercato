@@ -44,7 +44,7 @@ import {
 
 /** La página de un restaurante: su presupuesto, sus pedidos y sus avisos. */
 export function RestauranteVista({ unidad }: { unidad: string }) {
-  const { estado } = useDemo();
+  const { todo: estado } = useDemo();
   const g = gastoPeriodo(estado).find((x) => x.unidad === unidad);
   if (!(unidad in UNIDAD) || !g) {
     return (

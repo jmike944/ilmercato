@@ -4,8 +4,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useDemo } from "@/lib/store";
+import { unidadesEnAlcance } from "@/lib/sedes";
 import { AREAS, ESTADOS_ORDEN, PRIORIDADES } from "@/lib/data/catalogo";
-import { RESTAURANTES, nombreUnidad, type UnidadId } from "@/lib/data/grupo";
+import { nombreUnidad, type UnidadId } from "@/lib/data/grupo";
 import { gerenteDe } from "@/lib/data/mantenimiento-semilla";
 import type {
   EstadoOrden,
@@ -78,7 +79,11 @@ export function NuevaOrden({
 }) {
   const router = useRouter();
   const { estado, crearOrden } = useDemo();
-  const [unidad, setUnidad] = useState<UnidadId>(unidadInicial);
+  // Solo las unidades de la sede elegida arriba del menú.
+  const unidades = unidadesEnAlcance(estado.sede).map((u) => u.id);
+  const [unidad, setUnidad] = useState<UnidadId>(
+    unidades.includes(unidadInicial) ? unidadInicial : unidades[0],
+  );
   const [equipoId, setEquipoId] = useState("");
   const [area, setArea] = useState(AREAS[0]);
   const [titulo, setTitulo] = useState("");
@@ -86,7 +91,6 @@ export function NuevaOrden({
   const [prioridad, setPrioridad] = useState<PrioridadOrden>("alta");
 
   const equipos = estado.equipos.filter((e) => e.unidad === unidad);
-  const unidades = [...RESTAURANTES.map((u) => u.id), "silveri" as UnidadId];
   const listo = titulo.trim().length > 3;
 
   return (

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { AlertTriangle, Check, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDemo } from "@/lib/store";
+import { enAlcance } from "@/lib/sedes";
 import { nombreUnidad } from "@/lib/data/grupo";
 import type { OrdenTrabajo } from "@/lib/data/tipos";
 import {
@@ -110,11 +111,13 @@ export function MantenimientoVista() {
       {vista === "equipos" && <Equipos />}
       {vista === "cerradas" && <Cerradas lista={cerradas} />}
 
-      <NotaDemo>
-        Abre la orden OT-0412 de la cámara de Terraza Romana: tiene tres
-        cotizaciones de proveedores y una pasa del límite que autoriza
-        dirección. Cambia de rol a Mantenimiento para verlo como técnico.
-      </NotaDemo>
+      {enAlcance(estado.sede, "terraza-romana") && (
+        <NotaDemo>
+          Abre la orden OT-0412 de la cámara de Terraza Romana: tiene tres
+          cotizaciones de proveedores y una pasa del límite que autoriza
+          dirección. Cambia de rol a Mantenimiento para verlo como técnico.
+        </NotaDemo>
+      )}
 
       <NuevaOrden
         abierto={reportar}

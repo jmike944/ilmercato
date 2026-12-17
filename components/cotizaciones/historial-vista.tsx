@@ -20,7 +20,7 @@ import { CotizacionNoEncontrada, EncabezadoCotizacion } from "./encabezado";
 import { Palomitas } from "./whatsapp";
 
 export function HistorialCotizacionVista({ id }: { id: string }) {
-  const { estado } = useDemo();
+  const { todo: estado } = useDemo();
   const q = estado.cotizaciones.find((x) => x.id === id);
   if (!q) return <CotizacionNoEncontrada />;
   const versiones = versionesDe(q);

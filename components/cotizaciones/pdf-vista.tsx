@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { DocumentoCotizacion } from "./documento";
 
 export function PdfVista({ id }: { id: string }) {
-  const { estado, listo } = useDemo();
+  const { todo: estado, listo } = useDemo();
   const q = estado.cotizaciones.find((x) => x.id === id);
   const c = q ? estado.clientes.find((x) => x.id === q.clienteId) : undefined;
   const pagos = q ? pagosDe(q, controlDe(estado, q)) : undefined;

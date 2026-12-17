@@ -47,7 +47,7 @@ import { Button } from "@/components/ui/button";
 import { PillPrioridad } from "./comun";
 
 export function OrdenDetalleVista({ id }: { id: string }) {
-  const { estado } = useDemo();
+  const { todo: estado } = useDemo();
   const o = estado.ordenes.find((x) => x.id === id);
   if (!o)
     return (
@@ -74,7 +74,7 @@ const campo =
   "h-10 w-full rounded-xl border bg-card px-3 text-[14px] outline-none focus-visible:border-talavera focus-visible:ring-3 focus-visible:ring-talavera/20";
 
 function Orden({ o }: { o: OrdenTrabajo }) {
-  const { estado, reloj } = useDemo();
+  const { todo: estado, reloj } = useDemo();
   const equipo = estado.equipos.find((e) => e.id === o.equipoId);
   const exp = o.equipoId ? expediente(estado, o.equipoId, reloj) : null;
   const horas = horasAbierta(o, reloj);
@@ -272,7 +272,7 @@ function Orden({ o }: { o: OrdenTrabajo }) {
 
 /** El siguiente paso de la orden, según su estado. */
 function QueSigue({ o }: { o: OrdenTrabajo }) {
-  const { estado, reloj, actualizarOrden } = useDemo();
+  const { todo: estado, reloj, actualizarOrden } = useDemo();
   const [quien, setQuien] = useState(TECNICOS[0]);
   const [costo, setCosto] = useState("");
   const [nota, setNota] = useState("");
@@ -575,7 +575,7 @@ function QueSigue({ o }: { o: OrdenTrabajo }) {
 }
 
 function Cotizaciones({ o }: { o: OrdenTrabajo }) {
-  const { estado, reloj, actualizarOrden } = useDemo();
+  const { todo: estado, reloj, actualizarOrden } = useDemo();
   const exp = o.equipoId ? expediente(estado, o.equipoId, reloj) : null;
   const decidida = o.elegida !== undefined;
   const reparaciones = o.cotizaciones.filter(

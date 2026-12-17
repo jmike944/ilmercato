@@ -15,7 +15,7 @@ import Cargando from "@/app/(app)/loading";
 import { Campo, campo } from "./editar-cliente";
 
 export function EditarEmpresaVista({ id }: { id: string }) {
-  const { estado, listo } = useDemo();
+  const { todo: estado, listo } = useDemo();
   if (!listo) return <Cargando />;
   const e = estado.empresas.find((x) => x.id === id);
   if (!e)
@@ -57,7 +57,7 @@ const limpio = (s: string) => s.trim() || undefined;
 
 function Formulario({ e }: { e: Empresa }) {
   const router = useRouter();
-  const { estado, actualizarEmpresa } = useDemo();
+  const { todo: estado, actualizarEmpresa } = useDemo();
   const contacto = estado.clientes.find((c) => c.id === e.contactoId);
   const [t, setT] = useState<Texto>(
     Object.fromEntries(

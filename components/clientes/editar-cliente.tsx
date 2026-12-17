@@ -40,7 +40,7 @@ export function Campo({
 
 export function EditarClienteVista({ id }: { id: string }) {
   // Los cambios viven en el navegador: hay que leerlos antes de llenar el formulario.
-  const { estado, listo } = useDemo();
+  const { todo: estado, listo } = useDemo();
   if (!listo) return <Cargando />;
   const c = estado.clientes.find((x) => x.id === id);
   if (!c)

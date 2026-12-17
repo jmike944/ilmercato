@@ -64,7 +64,7 @@ const nombrePdf = (q: Cotizacion) => {
 
 /** Botón y cuadro para mandar la cotización al cliente por WhatsApp. */
 export function EnviarWhatsApp({ q }: { q: Cotizacion }) {
-  const { estado, enviarCotizacion } = useDemo();
+  const { todo: estado, enviarCotizacion } = useDemo();
   const [abierto, setAbierto] = useState(false);
   const [via, setVia] = useState<Via>("negocio");
   const [origen, setOrigen] = useState("");

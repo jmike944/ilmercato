@@ -33,7 +33,12 @@ import { pct } from "./enviadas";
 
 export function CampanaDetalleVista({ id }: { id: string }) {
   const router = useRouter();
-  const { estado, reloj, resumenes, guardarBorrador } = useDemo();
+  const {
+    todo: estado,
+    reloj,
+    resumenesTodos: resumenes,
+    guardarBorrador,
+  } = useDemo();
   const c = estado.campanas.find((x) => x.id === id);
   if (!c)
     return (

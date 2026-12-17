@@ -1,4 +1,4 @@
-import type { MarcaId, Rol, SedeId, UnidadId } from "./grupo";
+import type { Alcance, MarcaId, Rol, UnidadId } from "./grupo";
 
 export type Canal =
   | "opentable"
@@ -614,7 +614,8 @@ export interface EstadoMeta {
 export interface DemoState {
   version: number;
   rol: Rol;
-  sede: SedeId;
+  /** Sede elegida arriba del menú; filtra toda la plataforma */
+  sede: Alcance;
   unidad: UnidadId;
   clientes: Cliente[];
   interacciones: Interaccion[];

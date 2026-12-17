@@ -3,13 +3,9 @@
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDemo } from "@/lib/store";
+import { unidadesEnAlcance } from "@/lib/sedes";
 import { AHORA, plural } from "@/lib/formato";
-import {
-  RESTAURANTES,
-  UNIDAD,
-  nombreUnidad,
-  type UnidadId,
-} from "@/lib/data/grupo";
+import { UNIDAD, nombreUnidad, type UnidadId } from "@/lib/data/grupo";
 import {
   ESTADO_CLIENTE,
   type EstadoCliente,
@@ -358,11 +354,13 @@ export function PanelFiltros({
               className="h-10 rounded-xl border bg-card px-3 text-[14px] outline-none focus-visible:border-talavera focus-visible:ring-3 focus-visible:ring-talavera/20"
             >
               <option value="">Cualquier restaurante</option>
-              {RESTAURANTES.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {nombreUnidad(u.id)}
-                </option>
-              ))}
+              {unidadesEnAlcance(estado.sede)
+                .filter((u) => u.id !== "silveri")
+                .map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {nombreUnidad(u.id)}
+                  </option>
+                ))}
             </select>
           </div>
 

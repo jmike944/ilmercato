@@ -16,8 +16,9 @@ import {
 import { cn } from "@/lib/utils";
 import { LogoIlMercato } from "@/components/marca/logo";
 import { useDemo } from "@/lib/store";
-import { SEDES, unidadesDeSede } from "@/lib/data/grupo";
-import { AHORA, faltan, diaCorto } from "@/lib/formato";
+import { SEDES, type Alcance } from "@/lib/data/grupo";
+import { TODAS, nombreAlcance, unidadesEnAlcance } from "@/lib/sedes";
+import { AHORA, faltan, diaCorto, plural } from "@/lib/formato";
 import { useInstalar } from "@/lib/instalar";
 import { NAV } from "./navegacion";
 import { useCuentasNav } from "./cuentas";
@@ -49,15 +50,14 @@ export function Sidebar({
   /** "hoja": dentro de la hoja «Más» del celular, sin logo y con asa */
   variante?: "lateral" | "hoja";
 }) {
-  const { estado, setSede, setUnidad, verTodos, setVerTodos, reiniciar } =
-    useDemo();
+  const { estado, setSede, reiniciar } = useDemo();
   const { resolvedTheme, setTheme } = useTheme();
   const [montado, setMontado] = useState(false);
   const [confirmar, setConfirmar] = useState(false);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- el tema solo se conoce en el navegador
   useEffect(() => setMontado(true), []);
 
-  const sede = SEDES.find((s) => s.id === estado.sede)!;
+  const sede = nombreAlcance(estado.sede);
 
   const cuentas = useCuentasNav();
 
@@ -94,7 +94,10 @@ export function Sidebar({
       )}
 
       <DropdownMenu>
-        <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-xl border border-sidebar-border bg-card px-3 py-2.5 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/40">
+        <DropdownMenuTrigger
+          aria-label={`Sede: ${sede.nombre}. Cambiar de sede`}
+          className="flex w-full items-center gap-3 rounded-xl border border-sidebar-border bg-card px-3 py-2.5 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/40"
+        >
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[14px]">{sede.nombre}</span>
             <span className="block truncate text-[12px] text-muted-foreground">
@@ -106,25 +109,34 @@ export function Sidebar({
             aria-hidden
           />
         </DropdownMenuTrigger>
-        <DropdownMenuContent className="w-60 p-1.5">
+        <DropdownMenuContent className="w-64 p-1.5">
           <DropdownMenuGroup>
-            <DropdownMenuLabel>Sedes del grupo</DropdownMenuLabel>
-            {SEDES.filter((s) => s.id !== "catering").map((s) => (
+            <DropdownMenuLabel>Qué ver en toda la plataforma</DropdownMenuLabel>
+            {(
+              [
+                { id: "todas", ...TODAS },
+                ...SEDES.map((s) => ({
+                  id: s.id,
+                  nombre: s.nombre,
+                  detalle: s.detalle,
+                })),
+              ] as { id: Alcance; nombre: string; detalle: string }[]
+            ).map((s) => (
               <DropdownMenuItem
                 key={s.id}
                 className="py-2"
-                onClick={() => {
-                  setSede(s.id);
-                  const primera = unidadesDeSede(s.id)[0];
-                  if (primera) setUnidad(primera.id);
-                  // Cambiar de sede no cambia si Clientes de hoy ve todos los restaurantes.
-                  setVerTodos(verTodos);
-                }}
+                onClick={() => setSede(s.id)}
               >
                 <span className="flex-1">
                   <span className="block text-[13.5px]">{s.nombre}</span>
                   <span className="block text-[12px] text-muted-foreground">
-                    {s.detalle}
+                    {s.id === "todas"
+                      ? s.detalle
+                      : `${s.detalle} · ${plural(
+                          unidadesEnAlcance(s.id).length,
+                          "unidad",
+                          "unidades",
+                        )}`}
                   </span>
                 </span>
                 {s.id === estado.sede && <Check className="size-4" />}

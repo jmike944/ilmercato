@@ -24,10 +24,12 @@ import {
   YAxis,
 } from "recharts";
 import { cn } from "@/lib/utils";
+import { useDemo } from "@/lib/store";
+import { enAlcance, nombreAlcance, unidadesEnAlcance } from "@/lib/sedes";
 import {
-  UNIDADES,
   UNIDAD,
   nombreUnidad,
+  type Alcance,
   type UnidadId,
 } from "@/lib/data/grupo";
 import {
@@ -132,15 +134,20 @@ const EJEMPLOS: { texto: string; p: Pregunta }[] = [
 
 const ULTIMO = MESES_DATOS - 1; // noviembre
 
-function unidadesDe(a: Ambito): UnidadId[] {
-  if (a === "grupo") return UNIDADES.map((u) => u.id);
+// «Todo el grupo» y «los propios» se limitan a la sede elegida arriba del menú.
+function unidadesDe(a: Ambito, alcance: Alcance): UnidadId[] {
+  const enSede = unidadesEnAlcance(alcance);
+  if (a === "grupo") return enSede.map((u) => u.id);
   if (a === "propios")
-    return UNIDADES.filter((u) => u.propiedad === "propia").map((u) => u.id);
+    return enSede.filter((u) => u.propiedad === "propia").map((u) => u.id);
   return [a];
 }
 
-function nombreAmbito(a: Ambito) {
-  if (a === "grupo") return "todo el grupo";
+function nombreAmbito(a: Ambito, alcance: Alcance) {
+  if (a === "grupo")
+    return alcance === "todas"
+      ? "todo el grupo"
+      : `todo ${nombreAlcance(alcance).nombre}`;
   if (a === "propios") return "los restaurantes propios";
   return nombreUnidad(a);
 }
@@ -193,11 +200,16 @@ function contraEfectivo(p: Pregunta): Contra {
 
 export function TablerosVista() {
   const [vista, setVista] = useState<"preguntar" | "reporte">("preguntar");
+  const { estado } = useDemo();
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
         migas={[{ nombre: "Dirección" }, { nombre: "Tableros" }]}
-        titulo="Tablero del grupo"
+        titulo={
+          estado.sede === "todas"
+            ? "Tablero del grupo"
+            : `Tablero de ${nombreAlcance(estado.sede).nombre}`
+        }
         insignia={
           <InsigniaTitulo tono="contorno">
             Datos a noviembre 2026
@@ -225,13 +237,25 @@ export function TablerosVista() {
 function Preguntar() {
   const [p, setP] = useState<Pregunta>(INICIAL);
   const [forma, setForma] = useState<"grafica" | "tabla">("grafica");
+  const { estado } = useDemo();
+  const alcance = estado.sede;
+  // Si la pregunta era de un restaurante de otra sede, responde por toda la sede.
+  const hayPropios = unidadesEnAlcance(alcance).some(
+    (u) => u.propiedad === "propia",
+  );
+  const ambito: Ambito =
+    p.ambito === "grupo" ||
+    (p.ambito === "propios" && hayPropios) ||
+    (p.ambito !== "propios" && enAlcance(alcance, p.ambito))
+      ? p.ambito
+      : "grupo";
   const m = METRICA[p.metrica];
   const contra = contraEfectivo(p);
-  const unaUnidad = p.ambito !== "grupo" && p.ambito !== "propios";
+  const unaUnidad = ambito !== "grupo" && ambito !== "propios";
   const por: Por = unaUnidad ? "mes" : p.por;
 
   const datos = useMemo(() => {
-    const unidades = unidadesDe(p.ambito).filter(
+    const unidades = unidadesDe(ambito, alcance).filter(
       (u) => acumulado(serie(p.metrica, u).y2026, p.metrica) != null,
     );
     if (!unidades.length) return null;
@@ -282,14 +306,14 @@ function Preguntar() {
       ultimo: s.y2026[ULTIMO],
       ultimoAntes: s.y2025[ULTIMO],
     };
-  }, [p.ambito, p.metrica, contra, m.invertida]);
+  }, [ambito, alcance, p.metrica, contra, m.invertida]);
 
   const respuesta = useMemo(() => {
     if (!datos || datos.total == null) return null;
     const verbo = m.agregacion === "suma" ? "suman" : "promedian";
     const c = cambio(p.metrica, datos.total, datos.base, contra);
     if (por === "mes") {
-      return `${capital(m.enFrase)} de ${nombreAmbito(p.ambito)} ${verbo} ${fmt(p.metrica, datos.total)} de enero a noviembre${c ? `, ${c.texto}` : ""}. ${m.invertida ? "El mes más bajo" : "El mejor mes"} fue ${mesLargo(MESES_IDX[datos.mejor.etiqueta])}.`;
+      return `${capital(m.enFrase)} de ${nombreAmbito(ambito, alcance)} ${verbo} ${fmt(p.metrica, datos.total)} de enero a noviembre${c ? `, ${c.texto}` : ""}. ${m.invertida ? "El mes más bajo" : "El mejor mes"} fue ${mesLargo(MESES_IDX[datos.mejor.etiqueta])}.`;
     }
     const top = m.invertida
       ? datos.filas[datos.filas.length - 1]
@@ -305,7 +329,7 @@ function Preguntar() {
     if (!cambios.length) return primero;
     const peor = cambios[cambios.length - 1];
     return `${primero} ${cambios[0].f.etiqueta} es el que mejor va contra ${contra === "presupuesto" ? "su presupuesto" : "2025"} (${cambios[0].c!.corto})${peor.c!.bueno ? "" : ` y ${peor.f.etiqueta} el que más preocupa (${peor.c!.corto})`}.`;
-  }, [datos, p, por, contra, m]);
+  }, [datos, p, por, contra, m, ambito, alcance]);
 
   const nombreComp =
     contra === "anterior"
@@ -334,12 +358,19 @@ function Preguntar() {
             de{" "}
             <Hueco
               etiqueta="De dónde"
-              valor={p.ambito}
+              valor={ambito}
               onChange={(v) => setP({ ...p, ambito: v })}
               opciones={[
-                { id: "grupo", nombre: "todo el grupo" },
-                { id: "propios", nombre: "los restaurantes propios" },
-                ...UNIDADES.map((u) => ({
+                { id: "grupo", nombre: nombreAmbito("grupo", alcance) },
+                ...(hayPropios
+                  ? [
+                      {
+                        id: "propios" as const,
+                        nombre: "los restaurantes propios",
+                      },
+                    ]
+                  : []),
+                ...unidadesEnAlcance(alcance).map((u) => ({
                   id: u.id,
                   nombre: nombreUnidad(u.id),
                 })),
@@ -388,7 +419,7 @@ function Preguntar() {
         </Panel>
 
         {!datos ? (
-          p.ambito === "silveri" ? (
+          ambito === "silveri" ? (
             <Vacio
               titulo={`Silveri no tiene datos de ${m.enFrase}`}
               accion={
@@ -405,7 +436,7 @@ function Preguntar() {
             </Vacio>
           ) : (
             <Vacio
-              titulo={`${capital(nombreAmbito(p.ambito))} no tiene datos de ${m.enFrase}`}
+              titulo={`${capital(nombreAmbito(ambito, alcance))} no tiene datos de ${m.enFrase}`}
               accion={
                 <Button
                   variant="outline"
@@ -541,7 +572,7 @@ function Preguntar() {
             {EJEMPLOS.map((e) => {
               const activa =
                 e.p.metrica === p.metrica &&
-                e.p.ambito === p.ambito &&
+                e.p.ambito === ambito &&
                 e.p.por === p.por &&
                 e.p.contra === p.contra;
               return (
@@ -952,10 +983,20 @@ function Fuentes({ metrica }: { metrica?: MetricaId }) {
 
 function Reporte() {
   const [conBarrica, setConBarrica] = useState(false);
-  const unidades = UNIDADES.filter(
-    (u) => u.id !== "silveri" && (conBarrica || u.propiedad === "propia"),
-  ).map((u) => u.id);
-  const conSilveri: UnidadId[] = [...unidades, "silveri"];
+  const { estado } = useDemo();
+  const enSede = unidadesEnAlcance(estado.sede);
+  // Barrica de Fuego es operada para un tercero: se suma solo si se pide, salvo
+  // cuando la sede elegida es Parras, donde es lo único que hay.
+  const hayBarrica = enSede.some((u) => u.id === "barrica-de-fuego");
+  const sumarBarrica = conBarrica || estado.sede === "parras";
+  const unidades = enSede
+    .filter(
+      (u) => u.id !== "silveri" && (sumarBarrica || u.propiedad === "propia"),
+    )
+    .map((u) => u.id);
+  const conSilveri: UnidadId[] = enSede.some((u) => u.id === "silveri")
+    ? [...unidades, "silveri"]
+    : unidades;
 
   const tarjetas = METRICAS.map((m) => {
     const s = serieCombinada(
@@ -1005,16 +1046,23 @@ function Reporte() {
           <PanelHeader
             title="Reporte de noviembre 2026"
             count={
-              conBarrica ? "con Barrica de Fuego" : "solo restaurantes propios"
+              estado.sede !== "todas"
+                ? nombreAlcance(estado.sede).nombre
+                : conBarrica
+                  ? "con Barrica de Fuego"
+                  : "solo restaurantes propios"
             }
             right={
-              <label className="flex items-center gap-2.5 text-[13px] text-muted-foreground">
-                <Switch
-                  checked={conBarrica}
-                  onCheckedChange={(v) => setConBarrica(!!v)}
-                />
-                Incluir Barrica de Fuego
-              </label>
+              hayBarrica &&
+              estado.sede !== "parras" && (
+                <label className="flex items-center gap-2.5 text-[13px] text-muted-foreground">
+                  <Switch
+                    checked={conBarrica}
+                    onCheckedChange={(v) => setConBarrica(!!v)}
+                  />
+                  Incluir Barrica de Fuego
+                </label>
+              )
             }
           />
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

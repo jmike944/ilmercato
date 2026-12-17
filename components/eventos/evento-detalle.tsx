@@ -75,7 +75,7 @@ const RECORDATORIO: Record<string, (q: Cotizacion, monto: number) => string> = {
 };
 
 export function EventoDetalleVista({ id }: { id: string }) {
-  const { estado } = useDemo();
+  const { todo: estado } = useDemo();
   const q = estado.cotizaciones.find((x) => x.id === id);
   if (!q || !esEvento(q)) {
     // Si ya tenía anticipo y se perdió, se canceló: se dice y, si aplica, que se borró de Google.
@@ -108,9 +108,9 @@ export function EventoDetalleVista({ id }: { id: string }) {
 
 function Evento({ q }: { q: Cotizacion }) {
   const {
-    estado,
+    todo: estado,
     reloj,
-    resumenes,
+    resumenesTodos: resumenes,
     moverCotizacion,
     tareaEvento,
     pagoEvento,

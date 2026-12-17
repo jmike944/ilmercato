@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { useDemo } from "@/lib/store";
+import { enAlcance } from "@/lib/sedes";
 import { UNIDADES, nombreUnidad, type UnidadId } from "@/lib/data/grupo";
 import type { Ocasion } from "@/lib/data/tipos";
 import { INICIO_HOY } from "@/lib/hoy";
@@ -48,11 +49,13 @@ export function RegistrarCliente({
   onCerrar: () => void;
   unidadInicial?: UnidadId;
 }) {
-  const { registrarCliente, reloj } = useDemo();
+  const { estado, registrarCliente, reloj } = useDemo();
+  // Solo los restaurantes sin OpenTable de la sede elegida arriba del menú.
+  const opciones = SIN_OPENTABLE.filter((u) => enAlcance(estado.sede, u));
   const inicial =
-    unidadInicial && SIN_OPENTABLE.includes(unidadInicial)
+    unidadInicial && opciones.includes(unidadInicial)
       ? unidadInicial
-      : SIN_OPENTABLE[0];
+      : (opciones[0] ?? SIN_OPENTABLE[0]);
   const [unidad, setUnidad] = useState<UnidadId>(inicial);
   const [nombre, setNombre] = useState("");
   const [telefono, setTelefono] = useState("");
@@ -104,7 +107,7 @@ export function RegistrarCliente({
               onChange={(e) => setUnidad(e.target.value as UnidadId)}
               className={campo}
             >
-              {SIN_OPENTABLE.map((u) => (
+              {opciones.map((u) => (
                 <option key={u} value={u}>
                   {nombreUnidad(u)}
                 </option>

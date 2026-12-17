@@ -17,7 +17,8 @@ import {
   siguienteEtapa,
   type DondeId,
 } from "@/lib/data/catalogo";
-import { MARCAS, colorUnidad } from "@/lib/data/grupo";
+import { MARCAS, colorUnidad, type Alcance } from "@/lib/data/grupo";
+import { dondeEnAlcance, nombreAlcance } from "@/lib/sedes";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -195,7 +196,8 @@ export function AccionesEtapa({
     return null;
   const aviso = sig ? ETAPAS.find((e) => e.id === sig)!.aviso : "";
   const pagos = pagosDe(q, controlDe(estado, q));
-  const opciones = sig === "aprobada" && porElegir(q) ? totalesPorOpcion(q) : [];
+  const opciones =
+    sig === "aprobada" && porElegir(q) ? totalesPorOpcion(q) : [];
   const mover = () => {
     if (!sig) return;
     moverCotizacion(q.id);
@@ -437,7 +439,9 @@ export function nombreFiltroDonde(f: FiltroDonde) {
 }
 
 /** La frase que acompaña las cifras del tablero filtrado. */
-export function fraseFiltroDonde(f: FiltroDonde) {
+export function fraseFiltroDonde(f: FiltroDonde, alcance: Alcance = "todas") {
+  if (f === "todos" && alcance !== "todas")
+    return `Solo ${nombreAlcance(alcance).nombre}`;
   if (f === "todos")
     return "En los restaurantes de Il Mercato y catering de Silveri";
   if (f === "il-mercato")
@@ -523,6 +527,12 @@ export function MenuDonde({
   /** Cotizaciones abiertas que hay con ese filtro */
   cuenta: (f: FiltroDonde) => number;
 }) {
+  // Solo los lugares de la sede elegida arriba del menú.
+  const { estado } = useDemo();
+  const lugares = DONDE.filter(
+    (d) => d.organiza === "il-mercato" && dondeEnAlcance(estado.sede, d.id),
+  );
+  const conCatering = dondeEnAlcance(estado.sede, "catering");
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -545,34 +555,40 @@ export function MenuDonde({
               Todos los lugares
             </ItemDonde>
           </DropdownMenuGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuGroup>
-            <DropdownMenuLabel className="font-normal">
-              En Il Mercato
-            </DropdownMenuLabel>
-            <ItemDonde cuenta={cuenta} f="il-mercato">
-              Todo Il Mercato
+          {lugares.length > 0 && <DropdownMenuSeparator />}
+          {lugares.length > 0 && (
+            <DropdownMenuGroup>
+              <DropdownMenuLabel className="font-normal">
+                En Il Mercato
+              </DropdownMenuLabel>
+              {lugares.length > 1 && (
+                <ItemDonde cuenta={cuenta} f="il-mercato">
+                  Todo Il Mercato
+                </ItemDonde>
+              )}
+              {lugares.map((d) => (
+                <ItemDonde cuenta={cuenta} key={d.id} f={d.id}>
+                  <span
+                    className="size-2 rounded-full"
+                    style={{ background: colorDonde(d.id) }}
+                    aria-hidden
+                  />
+                  {d.nombre}
+                </ItemDonde>
+              ))}
+            </DropdownMenuGroup>
+          )}
+          {conCatering && <DropdownMenuSeparator />}
+          {conCatering && (
+            <ItemDonde cuenta={cuenta} f="catering">
+              <span
+                className="size-2 rounded-full"
+                style={{ background: colorDonde("catering") }}
+                aria-hidden
+              />
+              Catering Silveri
             </ItemDonde>
-            {DONDE.filter((d) => d.organiza === "il-mercato").map((d) => (
-              <ItemDonde cuenta={cuenta} key={d.id} f={d.id}>
-                <span
-                  className="size-2 rounded-full"
-                  style={{ background: colorDonde(d.id) }}
-                  aria-hidden
-                />
-                {d.nombre}
-              </ItemDonde>
-            ))}
-          </DropdownMenuGroup>
-          <DropdownMenuSeparator />
-          <ItemDonde cuenta={cuenta} f="catering">
-            <span
-              className="size-2 rounded-full"
-              style={{ background: colorDonde("catering") }}
-              aria-hidden
-            />
-            Catering Silveri
-          </ItemDonde>
+          )}
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>

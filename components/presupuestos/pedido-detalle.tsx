@@ -29,7 +29,7 @@ import { Button } from "@/components/ui/button";
 import { BarraPresupuesto, PillPedido, TONO_TEXTO } from "./comun";
 
 export function PedidoVista({ id }: { id: string }) {
-  const { estado } = useDemo();
+  const { todo: estado } = useDemo();
   const q = estado.requisiciones.find((x) => x.id === id);
   const g = q && gastoPeriodo(estado).find((x) => x.unidad === q.unidad);
   if (!q || !g) {
