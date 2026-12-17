@@ -16,6 +16,7 @@ export const CANAL: Record<Canal, string> = {
   espera: "Lista de espera de OpenTable",
   llamada: "Call center",
   qr: "QR de la mesa",
+  recepcion: "Recepción",
   silveri: "Silveri",
   instagram: "Instagram",
   facebook: "Facebook",

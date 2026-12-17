@@ -1,6 +1,8 @@
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import { RecepcionVista } from "@/components/recepcion/recepcion-vista";
 
-// La antigua Recepción ahora es «Clientes de hoy».
+export const metadata: Metadata = { title: "Recepción" };
+
 export default function Page() {
-  redirect("/hoy");
+  return <RecepcionVista />;
 }

@@ -7,6 +7,8 @@ export type Canal =
   | "llamada"
   /** Unidades sin OpenTable: el cliente deja sus datos con el QR de la mesa */
   | "qr"
+  /** Unidades sin OpenTable: la hostess lo registra al recibirlo */
+  | "recepcion"
   | "silveri"
   | "instagram"
   | "facebook"
@@ -105,6 +107,8 @@ export interface EntradaEspera {
   sentadoEn?: number;
   consentimiento: boolean;
   nota?: string;
+  /** Sin OpenTable: dejó sus datos con el QR de la mesa o lo registró la hostess */
+  via?: "qr" | "recepcion";
 }
 
 export interface ReservaHoy {

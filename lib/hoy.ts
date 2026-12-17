@@ -95,7 +95,9 @@ export function invitadosDeHoy(
       personas: w.personas,
       fuente: UNIDAD[w.unidad].openTable
         ? "Sin reservación, lista de espera"
-        : "Sin reservación, dejó sus datos con el QR de la mesa",
+        : w.via === "recepcion"
+          ? "Sin reservación, lo registró la hostess al recibirlo"
+          : "Sin reservación, dejó sus datos con el QR de la mesa",
       situacion: !UNIDAD[w.unidad].openTable
         ? "En su mesa"
         : w.estado === "sentado"
