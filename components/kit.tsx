@@ -149,7 +149,7 @@ export function NombreUnidad({
   );
 }
 
-/** Cifra grande en Bricolage. */
+/** Cifra grande en la letra de títulos. */
 export function Cifra({
   children,
   className,

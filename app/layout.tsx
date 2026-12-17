@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Questrial } from "next/font/google";
 import { Providers } from "@/components/providers/providers";
 import "./globals.css";
 
@@ -8,10 +8,11 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
 });
-const bricolage = Bricolage_Grotesque({
-  variable: "--font-bricolage",
+// Títulos: geométrica como el logo (la M baja a media altura, C y O redondas)
+const questrial = Questrial({
+  variable: "--font-questrial",
   subsets: ["latin"],
-  axes: ["opsz", "wdth"],
+  weight: "400",
 });
 
 export const metadata: Metadata = {
@@ -33,7 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="es-MX"
       suppressHydrationWarning
-      className={`${geist.variable} ${geistMono.variable} ${bricolage.variable} h-full antialiased`}
+      className={`${geist.variable} ${geistMono.variable} ${questrial.variable} h-full antialiased`}
     >
       <body className="min-h-full">
         <Providers>{children}</Providers>

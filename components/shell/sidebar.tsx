@@ -6,6 +6,7 @@ import { useTheme } from "next-themes";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { ChevronsUpDown, Flag, MoonStar, RotateCcw, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { LogoIlMercato } from "@/components/marca/logo";
 import { useDemo } from "@/lib/store";
 import {
   SEDES,
@@ -40,22 +41,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-
-export function Marca({ className }: { className?: string }) {
-  // Arcos de mercado: una "m" hecha con dos bóvedas.
-  return (
-    <svg viewBox="0 0 28 28" className={cn("size-7", className)} aria-hidden>
-      <rect width="28" height="28" rx="8" className="fill-talavera" />
-      <path
-        d="M7 20v-7.5a3.5 3.5 0 0 1 7 0V20M14 20v-7.5a3.5 3.5 0 0 1 7 0V20"
-        fill="none"
-        stroke="white"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
 
 export function Sidebar({ onNavegar }: { onNavegar?: () => void }) {
   const router = useRouter();
@@ -103,9 +88,8 @@ export function Sidebar({ onNavegar }: { onNavegar?: () => void }) {
 
   return (
     <div className="flex h-full flex-col gap-4 rounded-[20px] border border-sidebar-border bg-sidebar p-3 text-sidebar-foreground">
-      <div className="flex items-center gap-2.5 px-2 pt-1.5">
-        <Marca />
-        <span className="display text-[21px] leading-none">Il Mercato</span>
+      <div className="px-2 pt-3.5 pb-1.5">
+        <LogoIlMercato leyenda={false} barras={false} className="h-[15px]" />
       </div>
 
       <DropdownMenu>
