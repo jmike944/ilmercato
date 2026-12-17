@@ -34,6 +34,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { campo } from "@/components/clientes/editar-cliente";
 import { SIN_OPENTABLE } from "@/components/hoy/registrar-cliente";
+import { ICONO_MOTIVO } from "@/components/hoy/inicio";
+import { Portada } from "@/components/portada";
 import { RecibirCliente } from "./recibir-cliente";
 
 type Vista = "llegar" | "llegaron" | "todos";
@@ -266,6 +268,27 @@ export function RecepcionVista() {
             Recibir cliente
           </Button>
         }
+      />
+
+      <Portada
+        etiqueta="Las siguientes llegadas"
+        diapositivas={porLlegar.slice(0, 3).map((f) => {
+          const tarde = minutosDesde(f.inv.hora, reloj);
+          return {
+            id: f.inv.id,
+            icono: ICONO_MOTIVO[f.m.clave],
+            etiqueta: f.m.etiqueta,
+            titulo: f.r?.cliente.nombre ?? "Cliente",
+            href: `/clientes/${f.inv.clienteId}`,
+            meta: `Reserva a las ${hora(f.inv.hora)}, ${plural(f.inv.personas, "persona", "personas")}${tarde > 10 ? `, ${tarde} min tarde` : ""}`,
+            texto: `${f.m.texto}${f.rv?.nota ? ` Nota: ${f.rv.nota}` : ""}`,
+            accion: {
+              texto: "Llegó",
+              icono: Check,
+              onClick: () => marcar(f, "llego"),
+            },
+          };
+        })}
       />
 
       <Panel className="px-0 sm:px-0">

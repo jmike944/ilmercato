@@ -25,6 +25,10 @@ import {
   Tile,
 } from "@/components/kit";
 import { InsigniaTitulo, PageHeader } from "@/components/shell/page-header";
+import { NAV } from "@/components/shell/navegacion";
+import { Portada } from "@/components/portada";
+import { pendientesDeRol } from "@/lib/pendientes";
+import { CircleAlert } from "lucide-react";
 import { Cambio, Dato, PUNTO_AVISO } from "./comun";
 
 type Orden = "sede" | "atencion";
@@ -70,6 +74,24 @@ export function GrupoVista() {
             ]}
           />
         }
+      />
+
+      <Portada
+        etiqueta="Lo primero hoy"
+        diapositivas={pendientesDeRol(estado, "direccion").map((p) => {
+          const seccion = NAV.find((n) => p.href.startsWith(n.href));
+          return {
+            id: p.clave,
+            icono: seccion?.icono ?? CircleAlert,
+            etiqueta: seccion?.nombre ?? "Pendiente",
+            titulo: p.titulo.charAt(0).toUpperCase() + p.titulo.slice(1),
+            texto: `${p.detalle}.`,
+            accion: {
+              texto: `Abrir ${(seccion?.nombre ?? "sección").toLowerCase()}`,
+              href: p.href,
+            },
+          };
+        })}
       />
 
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">

@@ -59,6 +59,7 @@ export function textoFecha(
 /** Lo que falta saber de un cliente, en el orden en que más ayuda. */
 export function faltantes(c: Cliente) {
   return [
+    !c.telefono && "teléfono",
     !c.cumpleanos && "cumpleaños",
     !c.correo && "correo",
     !c.instagram && !c.facebook && !c.tiktok && "redes sociales",
@@ -67,7 +68,7 @@ export function faltantes(c: Cliente) {
     !c.preferencias?.mesa && !c.preferencias?.bebida && "qué prefiere",
   ].filter((x): x is string => !!x);
 }
-const TOTAL_DATOS = 7; // teléfono más los seis de arriba
+const TOTAL_DATOS = 7; // los siete de arriba
 
 function copiar(texto: string, que: string) {
   navigator.clipboard?.writeText(texto).catch(() => {});
@@ -130,17 +131,23 @@ export function ContactoBreve({
           icono={<Phone />}
           etiqueta="Teléfono"
           accion={
-            <button
-              type="button"
-              onClick={() => copiar(c.telefono, "Teléfono")}
-              className="text-muted-foreground hover:text-foreground"
-              aria-label="Copiar teléfono"
-            >
-              <Copy className="size-3.5" />
-            </button>
+            c.telefono && (
+              <button
+                type="button"
+                onClick={() => copiar(c.telefono, "Teléfono")}
+                className="text-muted-foreground hover:text-foreground"
+                aria-label="Copiar teléfono"
+              >
+                <Copy className="size-3.5" />
+              </button>
+            )
           }
         >
-          <span className="num">{telefono(c.telefono)}</span>
+          {c.telefono ? (
+            <span className="num">{telefono(c.telefono)}</span>
+          ) : (
+            <span className="text-muted-foreground">Sin teléfono</span>
+          )}
         </Fila>
         <Fila icono={<Mail />} etiqueta="Correo">
           {c.correo ?? (
@@ -248,17 +255,23 @@ export function DatosCompletos({ r }: { r: ResumenCliente }) {
               icono={<Phone />}
               etiqueta="Teléfono"
               accion={
-                <button
-                  type="button"
-                  onClick={() => copiar(c.telefono, "Teléfono")}
-                  className="text-muted-foreground hover:text-foreground"
-                  aria-label="Copiar teléfono"
-                >
-                  <Copy className="size-3.5" />
-                </button>
+                c.telefono && (
+                  <button
+                    type="button"
+                    onClick={() => copiar(c.telefono, "Teléfono")}
+                    className="text-muted-foreground hover:text-foreground"
+                    aria-label="Copiar teléfono"
+                  >
+                    <Copy className="size-3.5" />
+                  </button>
+                )
               }
             >
-              <span className="num">{telefono(c.telefono)}</span>
+              {c.telefono ? (
+                <span className="num">{telefono(c.telefono)}</span>
+              ) : (
+                sin("Sin teléfono")
+              )}
             </Fila>
             <Fila icono={<Mail />} etiqueta="Correo">
               {c.correo ?? sin("Sin correo")}

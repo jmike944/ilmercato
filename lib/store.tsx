@@ -258,6 +258,8 @@ export interface RegistroCliente {
   unidad: UnidadId;
   /** Por teléfono al call center, con el QR de la mesa o con la hostess al llegar */
   via: "llamada" | "qr" | "recepcion";
+  /** Cliente que ya existe, elegido por nombre (sin teléfono no se puede buscar) */
+  clienteId?: string;
   nombre: string;
   telefono: string;
   personas: number;
@@ -365,8 +367,12 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     );
   }, [estado.clientes, estado.interacciones]);
 
+  // Solo quien tiene teléfono: hay clientes dados de alta nada más con su nombre.
   const porTel = useMemo(
-    () => new Map(estado.clientes.map((c) => [c.telefono, c])),
+    () =>
+      new Map(
+        estado.clientes.filter((c) => c.telefono).map((c) => [c.telefono, c]),
+      ),
     [estado.clientes],
   );
 
@@ -403,7 +409,8 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     setVerTodos,
 
     crearCliente: (nombre, tel, origen = "silveri") => {
-      const existente = porTel.get(soloDigitos(tel));
+      const digitos = soloDigitos(tel);
+      const existente = digitos ? porTel.get(digitos) : undefined;
       if (existente) return existente;
       const t = ahora();
       const c: Cliente = {
@@ -961,7 +968,14 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     registrarCliente: (d) => {
       const t = ahora();
       const tel = soloDigitos(d.telefono);
-      const existente = estado.clientes.find((c) => c.telefono === tel);
+      // Un cliente elegido por nombre, o el que tiene ese teléfono.
+      const existente = d.clienteId
+        ? estado.clientes.find((c) => c.id === d.clienteId)
+        : tel
+          ? estado.clientes.find((c) => c.telefono === tel)
+          : undefined;
+      // Sin teléfono no se le pueden mandar mensajes por WhatsApp.
+      const acepta = d.acepta && !!(tel || existente?.telefono);
       const lugar =
         d.via === "llamada"
           ? "Call center"
@@ -971,21 +985,22 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       const cliente: Cliente = existente
         ? {
             ...existente,
+            telefono: existente.telefono || tel,
             correo: existente.correo ?? d.correo,
             cumpleanos: existente.cumpleanos ?? d.cumpleanos,
-            consentimiento: d.acepta
+            consentimiento: acepta
               ? { ...existente.consentimiento, whatsapp: true, fecha: t, lugar }
               : existente.consentimiento,
           }
         : {
             id: `c-n${Date.now().toString(36)}`,
-            nombre: d.nombre.trim(),
+            nombre: d.nombre.trim() || "Sin nombre",
             telefono: tel,
             correo: d.correo || undefined,
             cumpleanos: d.cumpleanos,
             origen: d.via,
             creado: t,
-            consentimiento: d.acepta
+            consentimiento: acepta
               ? { whatsapp: true, correo: !!d.correo, fecha: t, lugar }
               : { whatsapp: false, correo: false, fecha: null, lugar: null },
           };
@@ -1021,14 +1036,14 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
                   unidad: d.unidad,
                   clienteId: cliente.id,
                   nombre: cliente.nombre,
-                  telefono: tel,
+                  telefono: cliente.telefono,
                   personas: d.personas,
                   ocasion: d.ocasion,
                   llegada: t,
                   estimado: 0,
                   estado: "sentado" as const,
                   sentadoEn: t,
-                  consentimiento: d.acepta,
+                  consentimiento: cliente.consentimiento.whatsapp,
                   via: d.via === "recepcion" ? "recepcion" : "qr",
                 },
               ]

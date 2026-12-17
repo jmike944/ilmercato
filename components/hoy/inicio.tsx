@@ -1,13 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import {
   CalendarHeart,
   Cake,
   Check,
   ChevronDown,
-  ChevronLeft,
   ChevronRight,
   CircleAlert,
   Repeat,
@@ -26,6 +25,7 @@ import type { ResumenCliente } from "@/lib/selectores";
 import { pendientesDeRol, type Pendiente } from "@/lib/pendientes";
 import { NAV } from "@/components/shell/navegacion";
 import { PuntoUnidad } from "@/components/kit";
+import { Portada, PortadaCargando } from "@/components/portada";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -240,7 +240,7 @@ function BarrasPorHora({
 
 // ─── A quién atender primero ────────────────────────────────────────────────
 
-const ICONO_MOTIVO: Record<Motivo["clave"], LucideIcon> = {
+export const ICONO_MOTIVO: Record<Motivo["clave"], LucideIcon> = {
   evento: CalendarHeart,
   fecha: Cake,
   "no-llego": CircleAlert,
@@ -251,25 +251,8 @@ const ICONO_MOTIVO: Record<Motivo["clave"], LucideIcon> = {
   recurrente: Repeat,
 };
 
-/** Fondo azul noche de Talavera; el resplandor azafrán es la luz de la tarde. */
-const FONDO_HALLAZGO = [
-  "radial-gradient(70% 60% at 104% 104%, rgba(246,178,92,.95) 0%, rgba(240,150,80,.55) 38%, rgba(240,150,80,0) 72%)",
-  "radial-gradient(75% 80% at 100% 0%, rgba(110,148,240,.6) 0%, rgba(110,148,240,0) 62%)",
-  "linear-gradient(140deg, #1b2540 0%, #1d2d62 55%, #2848a6 100%)",
-].join(", ");
-
 /** Mismo tamaño que el carrusel, mientras se cargan los datos guardados. */
-export function HallazgosCargando() {
-  return (
-    <div
-      aria-hidden
-      className="relative isolate min-h-[248px] overflow-hidden rounded-[28px]"
-      style={{ background: FONDO_HALLAZGO }}
-    >
-      <MotivoTalavera />
-    </div>
-  );
-}
+export const HallazgosCargando = PortadaCargando;
 
 export function Hallazgos({
   filas,
@@ -283,8 +266,6 @@ export function Hallazgos({
   hechos: Record<string, { texto: string } | undefined>;
   onHacer: (f: Fila) => void;
 }) {
-  const carril = useRef<HTMLDivElement>(null);
-  const [actual, setActual] = useState(0);
   const pendientes = filas.filter(
     (f) => f.m.accion && !hechos[f.inv.clienteId],
   );
@@ -296,186 +277,24 @@ export function Hallazgos({
     ),
   );
 
-  const ir = (i: number) => {
-    const el = carril.current;
-    if (!el) return;
-    const destino = Math.max(0, Math.min(lista.length - 1, i));
-    el.scrollTo({ left: destino * el.clientWidth, behavior: "smooth" });
-  };
-
-  if (lista.length === 0) return null;
-
   return (
-    <section
-      aria-roledescription="carrusel"
-      aria-label="A quién atender primero"
-      className="relative isolate flex min-h-[248px] overflow-hidden rounded-[28px] text-white"
-      style={{ background: FONDO_HALLAZGO }}
-    >
-      <MotivoTalavera />
-      <div
-        ref={carril}
-        tabIndex={0}
-        aria-label="Desliza para ver los siguientes"
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          setActual(Math.round(el.scrollLeft / el.clientWidth));
-        }}
-        className="relative flex w-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain outline-none [scrollbar-width:none] focus-visible:ring-3 focus-visible:ring-white/50 focus-visible:ring-inset [&::-webkit-scrollbar]:hidden"
-      >
-        {lista.map((f, i) => {
-          const Icono = ICONO_MOTIVO[f.m.clave];
-          const hecho = hechos[f.inv.clienteId];
-          return (
-            <article
-              key={f.inv.id}
-              aria-roledescription="diapositiva"
-              aria-label={`${i + 1} de ${lista.length}`}
-              className="flex w-full shrink-0 snap-start flex-col p-5 sm:p-6"
-            >
-              <span className="inline-flex h-8 w-fit items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 text-[13px] backdrop-blur-sm">
-                <Icono className="size-3.5" aria-hidden />
-                {f.m.etiqueta}
-              </span>
-              <h3 className="display mt-4 text-[27px] leading-[1.1] text-balance">
-                <Link
-                  href={`/clientes/${f.inv.clienteId}`}
-                  className="outline-none hover:underline focus-visible:underline"
-                >
-                  {f.r?.cliente.nombre}
-                </Link>
-              </h3>
-              <p className="mt-1 text-[13px] text-white/70 num">
-                {conRestaurante && `${nombreUnidad(f.inv.unidad)}, `}
-                {hora(f.inv.hora)}, {f.inv.situacion.toLowerCase()},{" "}
-                {f.inv.personas} personas
-              </p>
-              <p className="mt-2.5 line-clamp-3 max-w-[46ch] text-[14px] leading-snug text-white/90">
-                {f.m.texto}
-              </p>
-              <div className="mt-auto pt-5">
-                {hecho ? (
-                  <span className="inline-flex h-10 items-center gap-1.5 text-[14px] text-white/85">
-                    <Check className="size-4" aria-hidden />
-                    {hecho.texto}
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => onHacer(f)}
-                    className="inline-flex h-11 items-center gap-1.5 rounded-full bg-white pr-3.5 pl-4.5 text-[14.5px] text-[#15171c] outline-none transition-colors hover:bg-white/90 focus-visible:ring-3 focus-visible:ring-white/60"
-                  >
-                    {f.m.accion?.boton}
-                    <ChevronRight className="size-4" aria-hidden />
-                  </button>
-                )}
-              </div>
-            </article>
-          );
-        })}
-      </div>
-      {lista.length > 1 && (
-        <div className="absolute top-5 right-5 flex items-center gap-1 text-[13px] text-white/75 sm:top-6 sm:right-6 num">
-          <BotonCarril
-            etiqueta="Anterior"
-            onClick={() => ir(actual - 1)}
-            disabled={actual === 0}
-          >
-            <ChevronLeft className="size-4" />
-          </BotonCarril>
-          <span aria-live="polite">
-            {actual + 1} de {lista.length}
-          </span>
-          <BotonCarril
-            etiqueta="Siguiente"
-            onClick={() => ir(actual + 1)}
-            disabled={actual === lista.length - 1}
-          >
-            <ChevronRight className="size-4" />
-          </BotonCarril>
-        </div>
-      )}
-    </section>
-  );
-}
-
-function BotonCarril({
-  etiqueta,
-  onClick,
-  disabled,
-  children,
-}: {
-  etiqueta: string;
-  onClick: () => void;
-  disabled: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={etiqueta}
-      onClick={onClick}
-      disabled={disabled}
-      className="hidden size-8 place-items-center rounded-full outline-none transition-colors hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white/60 disabled:opacity-35 pointer-fine:grid"
-    >
-      {children}
-    </button>
-  );
-}
-
-/** Azulejo de Talavera en línea blanca: flor de ocho pétalos y cuartos de círculo en las esquinas. */
-function MotivoTalavera() {
-  return (
-    <svg
-      aria-hidden
-      className="pointer-events-none absolute inset-y-0 right-0 -z-0 h-full w-[68%] text-white"
-    >
-      <defs>
-        <pattern
-          id="azulejo"
-          width="92"
-          height="92"
-          patternUnits="userSpaceOnUse"
-          x="0"
-          y="-14"
-        >
-          <g fill="none" stroke="currentColor" strokeWidth="1.2">
-            <rect x="0.6" y="0.6" width="90.8" height="90.8" />
-            <circle cx="46" cy="46" r="4.5" />
-            {[0, 45, 90, 135, 180, 225, 270, 315].map((g) => (
-              <path
-                key={g}
-                d="M46 39.5C51 33 51.5 26 46 19.5 40.5 26 41 33 46 39.5Z"
-                transform={`rotate(${g} 46 46)`}
-              />
-            ))}
-            <path d="M0 17A17 17 0 0 0 17 0M75 0A17 17 0 0 0 92 17M92 75A17 17 0 0 0 75 92M17 92A17 17 0 0 0 0 75" />
-            <path d="M0 9A9 9 0 0 0 9 0M83 0A9 9 0 0 0 92 9M92 83A9 9 0 0 0 83 92M9 92A9 9 0 0 0 0 83" />
-          </g>
-          <g fill="currentColor">
-            <circle cx="46" cy="3.5" r="1.6" />
-            <circle cx="46" cy="88.5" r="1.6" />
-            <circle cx="3.5" cy="46" r="1.6" />
-            <circle cx="88.5" cy="46" r="1.6" />
-          </g>
-        </pattern>
-        <linearGradient id="azulejo-desvanece" x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0" stopColor="#fff" stopOpacity="0" />
-          <stop offset="0.55" stopColor="#fff" stopOpacity="0.5" />
-          <stop offset="1" stopColor="#fff" stopOpacity="1" />
-        </linearGradient>
-        <mask id="azulejo-mascara">
-          <rect width="100%" height="100%" fill="url(#azulejo-desvanece)" />
-        </mask>
-      </defs>
-      <rect
-        width="100%"
-        height="100%"
-        fill="url(#azulejo)"
-        mask="url(#azulejo-mascara)"
-        opacity="0.17"
-      />
-    </svg>
+    <Portada
+      etiqueta="A quién atender primero"
+      diapositivas={lista.map((f) => ({
+        id: f.inv.id,
+        icono: ICONO_MOTIVO[f.m.clave],
+        etiqueta: f.m.etiqueta,
+        titulo: f.r?.cliente.nombre ?? "",
+        href: `/clientes/${f.inv.clienteId}`,
+        meta: `${conRestaurante ? `${nombreUnidad(f.inv.unidad)}, ` : ""}${hora(f.inv.hora)}, ${f.inv.situacion.toLowerCase()}, ${f.inv.personas} personas`,
+        texto: f.m.texto,
+        accion: f.m.accion && {
+          texto: f.m.accion.boton,
+          onClick: () => onHacer(f),
+        },
+        hecho: hechos[f.inv.clienteId]?.texto,
+      }))}
+    />
   );
 }
 

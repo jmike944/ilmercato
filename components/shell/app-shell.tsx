@@ -17,7 +17,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[1680px] gap-3 lg:p-3">
-      <aside className="sticky top-3 hidden h-[calc(100dvh-24px)] w-[252px] shrink-0 lg:block">
+      <aside
+        data-lateral
+        className="sticky top-3 hidden h-[calc(100dvh-24px)] w-[252px] shrink-0 transition-[width] duration-200 ease-out motion-reduce:transition-none lg:block in-data-[barra=plegada]:w-[76px]"
+      >
         <Sidebar />
       </aside>
 

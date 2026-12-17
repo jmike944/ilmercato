@@ -130,7 +130,10 @@ function Formulario({ c }: { c: Cliente }) {
     t.correo.trim() !== "" && !/^\S+@\S+\.\S+$/.test(t.correo.trim());
   const errores = [
     !t.nombre.trim() && "Escribe el nombre.",
-    digitos.length !== 10 && "El teléfono lleva 10 dígitos.",
+    // Quien se registró solo con su nombre puede seguir sin teléfono.
+    digitos.length !== 10 &&
+      !(digitos.length === 0 && !c.telefono) &&
+      "El teléfono lleva 10 dígitos.",
     correoMal && "Revisa el correo: le falta la @ o el dominio.",
   ].filter(Boolean) as string[];
 
