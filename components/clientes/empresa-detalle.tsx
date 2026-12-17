@@ -23,7 +23,7 @@ import { PillEtapa } from "@/components/cotizaciones/comun";
 import { DatosEmpresa, OtrosContactos } from "./datos-empresa";
 
 export function EmpresaDetalleVista({ id }: { id: string }) {
-  const { estado, resumenes } = useDemo();
+  const { todo: estado, resumenesTodos: resumenes } = useDemo();
   const e = estado.empresas.find((x) => x.id === id);
   if (!e) {
     return (

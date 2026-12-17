@@ -14,6 +14,7 @@ import {
 } from "recharts";
 import { cn } from "@/lib/utils";
 import { useDemo } from "@/lib/store";
+import { dondeEnAlcance } from "@/lib/sedes";
 import { ETAPAS, ETAPAS_ABIERTAS, TIPOS_EVENTO } from "@/lib/data/catalogo";
 import type { Cotizacion, Etapa, TipoEvento } from "@/lib/data/tipos";
 import {
@@ -57,7 +58,16 @@ type Vista = "pipeline" | "reporte";
 export function CotizacionesVista({ dondeInicial }: { dondeInicial?: string }) {
   const { estado } = useDemo();
   const [vista, setVista] = useState<Vista>("pipeline");
-  const [donde, setDonde] = useState<FiltroDonde>(filtroDondeDe(dondeInicial));
+  const [eleccion, setDonde] = useState<FiltroDonde>(
+    filtroDondeDe(dondeInicial),
+  );
+  // Si el lugar elegido no es de la sede de arriba del menú, se ven todos los de esa sede.
+  const donde: FiltroDonde =
+    eleccion === "todos" ||
+    eleccion === "il-mercato" ||
+    dondeEnAlcance(estado.sede, eleccion)
+      ? eleccion
+      : "todos";
 
   // El filtro queda en la URL para compartir el tablero de un solo restaurante.
   useEffect(() => {
@@ -145,7 +155,7 @@ export function CotizacionesVista({ dondeInicial }: { dondeInicial?: string }) {
           title="Cotizaciones del año"
           right={
             <span className="text-[12.5px] text-muted-foreground">
-              {fraseFiltroDonde(donde)}
+              {fraseFiltroDonde(donde, estado.sede)}
             </span>
           }
         />

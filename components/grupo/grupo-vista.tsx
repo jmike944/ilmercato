@@ -6,7 +6,8 @@ import { cn } from "@/lib/utils";
 import { useDemo } from "@/lib/store";
 import { useMontado } from "@/lib/montado";
 import Cargando from "@/app/(app)/loading";
-import { SEDES, UNIDAD } from "@/lib/data/grupo";
+import { UNIDAD } from "@/lib/data/grupo";
+import { nombreAlcance, sedesEnAlcance } from "@/lib/sedes";
 import {
   detalleUnidad,
   estadoUnidad,
@@ -46,7 +47,11 @@ export function GrupoVista() {
     <div className="flex flex-col gap-5">
       <PageHeader
         migas={[{ nombre: "Dirección" }, { nombre: "Resumen del grupo" }]}
-        titulo="Resumen del grupo"
+        titulo={
+          estado.sede === "todas"
+            ? "Resumen del grupo"
+            : `Resumen de ${nombreAlcance(estado.sede).nombre}`
+        }
         insignia={
           <InsigniaTitulo tono="contorno">{diaLargo(AHORA)}</InsigniaTitulo>
         }
@@ -70,7 +75,9 @@ export function GrupoVista() {
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Tile className="flex flex-col p-4">
           <p className="text-[12.5px] text-muted-foreground">
-            Ventas de noviembre
+            {g.ventas.soloCatering
+              ? "Ingreso por eventos de noviembre"
+              : "Ventas de noviembre"}
           </p>
           <p className="display num mt-2 text-[26px] leading-none sm:text-[30px]">
             {dineroCorto(g.ventas.mes)}
@@ -83,7 +90,11 @@ export function GrupoVista() {
             />
           )}
           <p className="mt-auto pt-2.5 text-[11.5px] text-muted-foreground">
-            Restaurantes; Silveri va aparte
+            {g.ventas.soloCatering
+              ? "Eventos realizados en el mes"
+              : estado.sede === "todas" || estado.sede === "principal"
+                ? "Restaurantes; Silveri va aparte"
+                : "Restaurantes de esta sede"}
           </p>
         </Tile>
         <Tile className="flex flex-col p-4">
@@ -111,7 +122,9 @@ export function GrupoVista() {
             {dineroCorto(g.cotizaciones.monto)} por cerrar
           </p>
           <p className="mt-auto pt-2.5 text-[11.5px] text-muted-foreground">
-            Eventos en restaurantes y Silveri
+            {estado.sede === "todas"
+              ? "Eventos en restaurantes y Silveri"
+              : "Eventos de esta sede"}
           </p>
         </Tile>
         <Tile className="flex flex-col p-4">
@@ -141,7 +154,7 @@ export function GrupoVista() {
       </div>
 
       {orden === "sede" ? (
-        SEDES.map((sede) => {
+        sedesEnAlcance(estado.sede).map((sede) => {
           const lista = g.unidades.filter(
             (r) => UNIDAD[r.unidad].sede === sede.id,
           );

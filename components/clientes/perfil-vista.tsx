@@ -64,7 +64,7 @@ import { ContactoBreve, DatosCompletos } from "./datos-cliente";
 type Vista = "resumen" | "historial" | "datos";
 
 export function PerfilVista({ id }: { id: string }) {
-  const { estado, resumenes } = useDemo();
+  const { todo: estado, resumenesTodos: resumenes } = useDemo();
   const r = resumenes.get(id);
   const [vista, setVista] = useState<Vista>("resumen");
   const [mensaje, setMensaje] = useState<string | null>(null);

@@ -18,7 +18,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDemo } from "@/lib/store";
-import { SEDES, nombreUnidad, unidadesDeSede } from "@/lib/data/grupo";
+import { nombreUnidad, unidadesDeSede } from "@/lib/data/grupo";
+import { sedesEnAlcance } from "@/lib/sedes";
 import { hora, partes } from "@/lib/formato";
 import { previasA, type Invitado, type Lugar, type Motivo } from "@/lib/hoy";
 import type { ResumenCliente } from "@/lib/selectores";
@@ -50,7 +51,8 @@ export function SelectorRestaurante({
   lugar: Lugar;
   cuentaDe: (l: Lugar) => number;
 }) {
-  const { setUnidad, setVerTodos } = useDemo();
+  const { estado, setUnidad, setVerTodos } = useDemo();
+  const sedes = sedesEnAlcance(estado.sede).filter((s) => s.id !== "catering");
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="-mx-1 rounded-xl px-1 text-left text-balance outline-none hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-ring/40">
@@ -77,7 +79,7 @@ export function SelectorRestaurante({
             {lugar === "todos" && <Check className="size-4" />}
           </DropdownMenuItem>
         </DropdownMenuGroup>
-        {SEDES.filter((s) => s.id !== "catering").map((sede) => (
+        {sedes.map((sede) => (
           <DropdownMenuGroup key={sede.id}>
             <DropdownMenuSeparator />
             <DropdownMenuLabel>{sede.nombre}</DropdownMenuLabel>

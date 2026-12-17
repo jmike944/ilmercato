@@ -42,7 +42,7 @@ function aInput(ms: number) {
 }
 
 export function PagosCotizacionVista({ id }: { id: string }) {
-  const { estado, reloj, facturarPago } = useDemo();
+  const { todo: estado, reloj, facturarPago } = useDemo();
   const [abierto, setAbierto] = useState<PagoFacturable | null>(null);
   const [folio, setFolio] = useState("");
   const [fecha, setFecha] = useState("");

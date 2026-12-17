@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDemo } from "@/lib/store";
+import { enAlcance } from "@/lib/sedes";
 import { useMontado } from "@/lib/montado";
 import Cargando from "@/app/(app)/loading";
 import {
@@ -32,7 +33,10 @@ export function AvisosVista() {
   const personas = useMemo(() => equipo(), []);
   const montado = useMontado();
   if (!montado) return <Cargando />;
-  const gerentes = personas.filter((p) => p.unidad);
+  // Gerentes de la sede elegida arriba del menú; coordinación es de todo el grupo.
+  const gerentes = personas.filter(
+    (p) => p.unidad && enAlcance(estado.sede, p.unidad),
+  );
   const coordinadores = personas.filter((p) => !p.unidad);
 
   const enviados = Object.entries(estado.acciones)

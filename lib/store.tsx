@@ -31,7 +31,8 @@ import type {
   MenuCatalogo,
   Platillo,
 } from "./data/tipos";
-import type { Rol, SedeId, UnidadId } from "./data/grupo";
+import type { Alcance, Rol, UnidadId } from "./data/grupo";
+import { filtrarPorSede } from "./sedes";
 import type {
   CanalAviso,
   FechaDelAnio,
@@ -67,12 +68,18 @@ const MAX_AVANCE = 6 * 3600_000;
 type Estado = DemoState & { creadoEn: number };
 
 interface Demo {
+  /** Lo que se ve con la sede elegida arriba del menú (o todo el grupo) */
   estado: Estado;
+  /** Todo el grupo, sin filtrar por sede: para abrir un registro por su id */
+  todo: Estado;
   listo: boolean;
   reloj: number;
+  /** Resumen de cada cliente de la sede elegida (para listas y conteos) */
   resumenes: Map<string, ResumenCliente>;
+  /** Resumen de todos los clientes del grupo: para abrir uno por su id */
+  resumenesTodos: Map<string, ResumenCliente>;
   setRol: (r: Rol) => void;
-  setSede: (s: SedeId) => void;
+  setSede: (s: Alcance) => void;
   /** Elige un restaurante; Clientes de hoy deja de ver todos */
   setUnidad: (u: UnidadId) => void;
   /** Clientes de hoy muestra todos los restaurantes (así abre la app) */
@@ -360,11 +367,27 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
 
   const set = setEstado;
 
+  const vista = useMemo(() => filtrarPorSede(estado) as Estado, [estado]);
+  const resumenesVista = useMemo(
+    () =>
+      vista === estado
+        ? resumenes
+        : new Map(
+            vista.clientes.flatMap((c) => {
+              const r = resumenes.get(c.id);
+              return r ? [[c.id, r] as const] : [];
+            }),
+          ),
+    [vista, estado, resumenes],
+  );
+
   const demo: Demo = {
-    estado,
+    estado: vista,
+    todo: estado,
     listo,
     reloj,
-    resumenes,
+    resumenes: resumenesVista,
+    resumenesTodos: resumenes,
     setRol: (rol) => set((e) => ({ ...e, rol })),
     setSede: (sede) => set((e) => ({ ...e, sede })),
     setUnidad: (unidad) => {
@@ -973,7 +996,8 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
                   hora,
                   personas: d.personas,
                   origen: "Call center" as const,
-                  estado: hora <= t ? ("llego" as const) : ("confirmada" as const),
+                  estado:
+                    hora <= t ? ("llego" as const) : ("confirmada" as const),
                   ocasion: d.ocasion,
                 },
               ].sort((a, b) => a.hora - b.hora)
@@ -1003,7 +1027,10 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
             id: `in-${t.toString(36)}`,
             clienteId: cliente.id,
             fecha: hora,
-            tipo: d.via === "llamada" ? ("reserva" as const) : ("sin-reserva" as const),
+            tipo:
+              d.via === "llamada"
+                ? ("reserva" as const)
+                : ("sin-reserva" as const),
             unidad: d.unidad,
             canal: d.via,
             personas: d.personas,

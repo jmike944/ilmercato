@@ -101,7 +101,7 @@ export function NuevaCotizacionVista(props: {
 }
 
 export function EditarCotizacionVista({ id }: { id: string }) {
-  const { estado, listo } = useDemo();
+  const { todo: estado, listo } = useDemo();
   if (!listo) return <Cargando />;
   const q = estado.cotizaciones.find((x) => x.id === id);
   if (!q)
@@ -134,7 +134,7 @@ function FormularioCotizacion({
   tipoInicial?: string;
 }) {
   const router = useRouter();
-  const { estado, crearCliente, crearCotizacion, editarCotizacion } =
+  const { todo: estado, crearCliente, crearCotizacion, editarCotizacion } =
     useDemo();
   const [clienteId, setClienteId] = useState<string | null>(
     q?.clienteId ?? clienteInicial ?? null,

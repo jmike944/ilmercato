@@ -14,13 +14,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDemo } from "@/lib/store";
-import {
-  RESTAURANTES,
-  SEDES,
-  nombreUnidad,
-  UNIDAD,
-  type UnidadId,
-} from "@/lib/data/grupo";
+import { SEDES, nombreUnidad, UNIDAD, type UnidadId } from "@/lib/data/grupo";
 import { diaLargo, hora } from "@/lib/formato";
 import { llenarPlantilla, primerNombre } from "@/lib/selectores";
 import {
@@ -51,6 +45,7 @@ import {
   Vacio,
 } from "@/components/kit";
 import { PageHeader } from "@/components/shell/page-header";
+import { nombreAlcance, unidadesEnAlcance } from "@/lib/sedes";
 import { RegistrarCliente } from "./registrar-cliente";
 import { canalesDe, listaCanales } from "@/lib/avisos";
 import type { DemoState } from "@/lib/data/tipos";
@@ -76,13 +71,17 @@ import {
 /** «Reservó por OpenTable» → «reservó por OpenTable», sin tocar siglas ni nombres. */
 const minusculaInicial = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
-
 type Vista = "hoy" | "ayer";
 
 export function HoyVista() {
-  const { estado, reloj, resumenes, verTodos } = useDemo();
+  const { estado, reloj, resumenes, verTodos, setSede } = useDemo();
+  const restaurantes = unidadesEnAlcance(estado.sede).filter(
+    (u) => u.id !== "silveri",
+  );
   const unidad: UnidadId =
-    estado.unidad === "silveri" ? "terraza-romana" : estado.unidad;
+    estado.unidad === "silveri"
+      ? (restaurantes[0]?.id ?? "terraza-romana")
+      : estado.unidad;
   // Abre con todos los restaurantes; tocando el título se elige uno.
   const lugar: Lugar = verTodos ? "todos" : unidad;
   const sede = SEDES.find((s) => s.id === UNIDAD[unidad].sede)!;
@@ -94,6 +93,27 @@ export function HoyVista() {
   // El archivo de OpenTable solo trae a los restaurantes que lo tienen.
   const deOpenTable = invitados.filter((i) => UNIDAD[i.unidad].openTable);
   const ayer = visitasAyer(estado.interacciones, lugar);
+  const conOpenTable = restaurantes.filter((u) => u.openTable).length;
+  const alcance = nombreAlcance(estado.sede);
+
+  // Silveri es catering: no recibe comensales, así que no tiene Clientes de hoy.
+  if (!restaurantes.length)
+    return (
+      <div className="flex flex-col gap-5">
+        <PageHeader encima={diaLargo(reloj)} titulo="Clientes de hoy" />
+        <Vacio
+          titulo={`${alcance.nombre} no recibe comensales`}
+          accion={
+            <Button variant="outline" onClick={() => setSede("todas")}>
+              Ver todas las sedes
+            </Button>
+          }
+        >
+          Es catering: sus clientes están en Cotizaciones y Eventos. Para ver a
+          quién recibir hoy, elige otra sede.
+        </Vacio>
+      </div>
+    );
 
   return (
     <div className="flex flex-col gap-5">
@@ -102,7 +122,11 @@ export function HoyVista() {
           (vista === "hoy"
             ? diaLargo(reloj)
             : `Ayer, ${diaLargo(INICIO_AYER).toLowerCase()}`) +
-          (lugar === "todos" ? "" : `, ${sede.nombre}`)
+          (lugar !== "todos"
+            ? `, ${sede.nombre}`
+            : estado.sede === "todas"
+              ? ""
+              : `, ${alcance.nombre}`)
         }
         titulo={
           <SelectorRestaurante
@@ -127,7 +151,9 @@ export function HoyVista() {
         }
         acciones={
           <>
-            {(lugar === "todos" || !UNIDAD[lugar].openTable) && (
+            {(lugar === "todos"
+              ? conOpenTable < restaurantes.length
+              : !UNIDAD[lugar].openTable) && (
               <Button
                 variant="outline"
                 onClick={() => setRegistro(true)}
@@ -148,7 +174,9 @@ export function HoyVista() {
               <BellRing />
               <span className="max-sm:hidden">Avisos al equipo</span>
             </Button>
-            {(lugar === "todos" || UNIDAD[lugar].openTable) && (
+            {(lugar === "todos"
+              ? conOpenTable > 0
+              : UNIDAD[lugar].openTable) && (
               <Button
                 variant="outline"
                 onClick={() => setCargaOT(true)}
@@ -156,7 +184,9 @@ export function HoyVista() {
                 className="max-sm:size-9 max-sm:rounded-full max-sm:px-0"
               >
                 <Upload />
-                <span className="max-sm:hidden">Actualizar desde OpenTable</span>
+                <span className="max-sm:hidden">
+                  Actualizar desde OpenTable
+                </span>
               </Button>
             )}
           </>
@@ -390,7 +420,8 @@ function Hoy({
                                 <NombreUnidad unidad={inv.unidad} />,{" "}
                               </>
                             )}
-                            {inv.personas} personas, {minusculaInicial(inv.fuente)}
+                            {inv.personas} personas,{" "}
+                            {minusculaInicial(inv.fuente)}
                           </span>
                         </td>
                         <td className="px-3 py-3.5">
@@ -544,16 +575,19 @@ function Ayer({ unidad, grupos }: { unidad: UnidadId; grupos: GrupoAyer[] }) {
 /** Ayer con todos los restaurantes: los seguimientos se mandan por restaurante, así que se elige uno. */
 function AyerTodos() {
   const { estado, resumenes, setUnidad } = useDemo();
-  const filas = RESTAURANTES.map((u) => {
-    const clientes = new Set(
-      visitasAyer(estado.interacciones, u.id).map((i) => i.clienteId),
-    ).size;
-    const grupos = gruposAyer(estado.interacciones, resumenes, u.id);
-    const pendientes = grupos.filter(
-      (g) => !estado.seguimientos[`${u.id}:${g.clave}`],
-    ).length;
-    return { u, clientes, grupos: grupos.length, pendientes };
-  }).filter((f) => f.clientes > 0);
+  const filas = unidadesEnAlcance(estado.sede)
+    .filter((u) => u.id !== "silveri")
+    .map((u) => {
+      const clientes = new Set(
+        visitasAyer(estado.interacciones, u.id).map((i) => i.clienteId),
+      ).size;
+      const grupos = gruposAyer(estado.interacciones, resumenes, u.id);
+      const pendientes = grupos.filter(
+        (g) => !estado.seguimientos[`${u.id}:${g.clave}`],
+      ).length;
+      return { u, clientes, grupos: grupos.length, pendientes };
+    })
+    .filter((f) => f.clientes > 0);
 
   return (
     <Panel className="px-0 sm:px-0">
@@ -736,7 +770,7 @@ function DialogoOpenTable({
           <div className="min-w-0 flex-1">
             <p className="font-mono text-[12.5px]">
               {lugar === "todos"
-                ? `${RESTAURANTES.filter((u) => u.openTable).length} archivos, uno por restaurante con OpenTable`
+                ? `${unidadesEnAlcance(estado.sede).filter((u) => u.openTable).length} archivos, uno por restaurante con OpenTable`
                 : `opentable-${UNIDAD[lugar].id}-17dic.csv`}
             </p>
             <p className="text-[12px] text-muted-foreground">

@@ -22,7 +22,7 @@ import { OpcionesMenu } from "./opciones";
 import { Palomitas } from "./whatsapp";
 
 export function DetalleCotizacionVista({ id }: { id: string }) {
-  const { estado, resumenes } = useDemo();
+  const { todo: estado, resumenesTodos: resumenes } = useDemo();
   const q = estado.cotizaciones.find((x) => x.id === id);
   if (!q) return <CotizacionNoEncontrada />;
   const c = estado.clientes.find((x) => x.id === q.clienteId);

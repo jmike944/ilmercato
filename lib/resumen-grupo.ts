@@ -1,7 +1,8 @@
 // Resumen del grupo: lo principal de cada unidad en una sola vista, para que
 // dirección no tenga que entrar a cada módulo ni a cada restaurante.
 
-import { UNIDADES, UNIDAD, SEDES, type UnidadId } from "./data/grupo";
+import { unidadesEnAlcance } from "./sedes";
+import { UNIDAD, SEDES, type UnidadId } from "./data/grupo";
 import { MESES_DATOS, serie, acumulado } from "./data/metricas";
 import { ETAPAS_ABIERTAS } from "./data/catalogo";
 import type { Cotizacion, DemoState, OrdenTrabajo } from "./data/tipos";
@@ -235,12 +236,17 @@ export function resumenGrupo(
   resumenes: Map<string, ResumenCliente>,
 ) {
   const gastos = gastoPeriodo(estado);
-  const unidades = UNIDADES.map((u) =>
+  // Solo las unidades de la sede elegida arriba del menú.
+  const unidades = unidadesEnAlcance(estado.sede).map((u) =>
     resumenUnidad(estado, resumenes, u.id, gastos),
   );
 
-  // Ventas de los restaurantes (Silveri se cuenta aparte, como ingreso por eventos).
-  const conVentas = unidades.filter((r) => r.unidad !== "silveri");
+  // Ventas de los restaurantes (Silveri se cuenta aparte, como ingreso por
+  // eventos). Si la sede elegida es Silveri, la cifra es su ingreso por eventos.
+  const soloCatering = unidades.every((r) => r.unidad === "silveri");
+  const conVentas = soloCatering
+    ? unidades
+    : unidades.filter((r) => r.unidad !== "silveri");
   const ventasMes = conVentas.reduce((s, r) => s + (r.principal.mes?.actual ?? 0), 0);
   const ventasMes2025 = conVentas.reduce(
     (s, r) => s + (r.principal.mes?.anterior ?? 0),
@@ -248,7 +254,13 @@ export function resumenGrupo(
   );
   const ventasAnio = acumulado(
     Array.from({ length: 12 }, (_, i) =>
-      conVentas.reduce((s, r) => s + (serie("ventas", r.unidad).y2026[i] ?? 0), 0),
+      conVentas.reduce(
+        (s, r) =>
+          s +
+          (serie(r.unidad === "silveri" ? "eventos" : "ventas", r.unidad).y2026[i] ??
+            0),
+        0,
+      ),
     ),
     "ventas",
   );
@@ -256,6 +268,7 @@ export function resumenGrupo(
   return {
     unidades,
     ventas: {
+      soloCatering,
       mes: ventasMes,
       cambio: ventasMes2025 ? ventasMes / ventasMes2025 - 1 : null,
       anio: ventasAnio,

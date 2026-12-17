@@ -44,7 +44,7 @@ import { Cambio, PUNTO_AVISO } from "./comun";
 
 /** Lo principal de una unidad, con ligas a cada módulo para actuar. */
 export function UnidadVista({ unidad }: { unidad: string }) {
-  const { estado, resumenes, setUnidad } = useDemo();
+  const { todo: estado, resumenesTodos: resumenes, setUnidad } = useDemo();
   const router = useRouter();
   const valida = unidad in UNIDAD;
   const r = useMemo(

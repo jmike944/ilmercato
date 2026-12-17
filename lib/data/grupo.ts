@@ -2,6 +2,8 @@
 // están por confirmar con Il Mercato: corrígelos aquí y se actualiza toda la demo.
 
 export type SedeId = "principal" | "centro" | "parras" | "catering";
+/** Lo que se ve en toda la plataforma: una sede o todas. */
+export type Alcance = SedeId | "todas";
 
 export type UnidadId =
   | "terraza-romana"

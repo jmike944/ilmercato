@@ -2,9 +2,10 @@
 
 import { Suspense, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Lock } from "lucide-react";
+import { Lock, X } from "lucide-react";
 import { useDemo } from "@/lib/store";
 import { ROLES } from "@/lib/data/grupo";
+import { nombreAlcance } from "@/lib/sedes";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Sidebar } from "./sidebar";
@@ -22,6 +23,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* En el celular: sin barra superior, el contenido llega arriba y la barra de pestañas va abajo */}
       <main className="flex min-w-0 flex-1 flex-col px-4 pt-[max(env(safe-area-inset-top),20px)] pb-32 sm:px-6 lg:px-3 lg:py-3">
+        <FiltroSedeMovil onCambiar={() => setAbierto(true)} />
         <Suspense fallback={null}>
           <Puerta>{children}</Puerta>
         </Suspense>
@@ -45,6 +47,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Sidebar variante="hoja" onNavegar={() => setAbierto(false)} />
         </SheetContent>
       </Sheet>
+    </div>
+  );
+}
+
+/**
+ * En el celular no hay menú lateral a la vista: si se eligió una sede, se dice
+ * arriba de todo para que nadie piense que faltan datos.
+ */
+function FiltroSedeMovil({ onCambiar }: { onCambiar: () => void }) {
+  const { estado, setSede } = useDemo();
+  if (estado.sede === "todas") return null;
+  return (
+    <div className="mb-3 flex items-center gap-1 self-start rounded-full border bg-card py-1 pr-1 pl-3.5 text-[13px] lg:hidden">
+      <button
+        type="button"
+        onClick={onCambiar}
+        className="outline-none focus-visible:underline"
+      >
+        Solo {nombreAlcance(estado.sede).nombre}
+      </button>
+      <button
+        type="button"
+        onClick={() => setSede("todas")}
+        aria-label="Ver todas las sedes"
+        className="grid size-7 place-items-center rounded-full text-muted-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/40"
+      >
+        <X className="size-4" aria-hidden />
+      </button>
     </div>
   );
 }

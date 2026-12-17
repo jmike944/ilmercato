@@ -28,7 +28,7 @@ import { Button } from "@/components/ui/button";
 import { PillEstadoOrden } from "./comun";
 
 export function EquipoDetalleVista({ id }: { id: string }) {
-  const { estado, reloj, hacerPreventivo } = useDemo();
+  const { todo: estado, reloj, hacerPreventivo } = useDemo();
   const x = expediente(estado, id, reloj);
   const e = x.equipo;
   if (!e)

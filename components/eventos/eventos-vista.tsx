@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AlertTriangle, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDemo } from "@/lib/store";
+import { enAlcance } from "@/lib/sedes";
 import type { Cotizacion } from "@/lib/data/tipos";
 import { organiza, type Organiza } from "@/lib/data/catalogo";
 import {
@@ -113,11 +114,13 @@ export function EventosVista() {
       {vista === "calendario" && <Calendario de={de} />}
       {vista === "pasaron" && <Pasaron lista={pasados} />}
 
-      <NotaDemo>
-        Abre la Posada de fin de año de la planta: es mañana y falta cobrar el
-        saldo. En «Calendario», el 18 de diciembre la notaría pidió Terraza
-        Romana, que ya está apartada para esa posada.
-      </NotaDemo>
+      {enAlcance(estado.sede, "terraza-romana") && (
+        <NotaDemo>
+          Abre la Posada de fin de año de la planta: es mañana y falta cobrar el
+          saldo. En «Calendario», el 18 de diciembre la notaría pidió Terraza
+          Romana, que ya está apartada para esa posada.
+        </NotaDemo>
+      )}
     </div>
   );
 }

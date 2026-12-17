@@ -46,7 +46,7 @@ import type {
   TipoEvento,
 } from "./tipos";
 
-export const VERSION_DATOS = 27;
+export const VERSION_DATOS = 28;
 
 function aleatorio(semilla: number) {
   let a = semilla;
@@ -2499,7 +2499,7 @@ export function estadoInicial(): DemoState {
   return {
     version: VERSION_DATOS,
     rol: "direccion",
-    sede: "principal",
+    sede: "todas",
     unidad: "terraza-romana",
     clientes,
     interacciones,
