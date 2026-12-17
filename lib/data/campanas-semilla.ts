@@ -162,7 +162,7 @@ function favorita(visitas: Interaccion[]): UnidadId {
     conteo.set(v.unidad, (conteo.get(v.unidad) ?? 0) + 1);
   return (
     [...conteo.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ??
-    "terraza-romana"
+    "terrazza-romana"
   );
 }
 

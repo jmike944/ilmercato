@@ -10,6 +10,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Sidebar } from "./sidebar";
 import { BarraPestanas } from "./barra-pestanas";
+import { AvisoInstalar } from "./aviso-instalar";
 import { NAV, inicioDeRol } from "./navegacion";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -26,6 +27,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* En el celular: sin barra superior, el contenido llega arriba y la barra de pestañas va abajo */}
       <main className="flex min-w-0 flex-1 flex-col px-4 pt-[max(env(safe-area-inset-top),20px)] pb-32 sm:px-6 lg:px-3 lg:py-3">
+        <AvisoInstalar />
         <FiltroSedeMovil onCambiar={() => setAbierto(true)} />
         <Suspense fallback={null}>
           <Puerta>{children}</Puerta>

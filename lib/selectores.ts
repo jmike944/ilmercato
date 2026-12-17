@@ -237,7 +237,7 @@ export function llenarPlantilla(
       : r.diasSinVenir >= 60
         ? `${Math.round(r.diasSinVenir / 30)} meses`
         : `${r.diasSinVenir} días`;
-  const restaurante = r.favorita ? nombreUnidad(r.favorita) : "Terraza Romana";
+  const restaurante = r.favorita ? nombreUnidad(r.favorita) : "Terrazza Romana";
   const fecha = r.proximaFecha ? fechaDiaMes(r.proximaFecha.ms) : "pronto";
   return plantilla
     .replaceAll("{nombre}", primerNombre(r.cliente.nombre))

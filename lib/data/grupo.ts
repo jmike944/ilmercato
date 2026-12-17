@@ -6,26 +6,26 @@ export type SedeId = "principal" | "centro" | "parras" | "catering";
 export type Alcance = SedeId | "todas";
 
 export type UnidadId =
-  | "terraza-romana"
+  | "terrazza-romana"
   | "il-giardino"
   | "il-conde"
-  | "il-baco"
+  | "il-bacco"
   | "el-alamo"
-  | "hugos-la-huerta"
+  | "hugos-la-juerta"
   | "la-cantina"
   | "cafeteria"
-  | "terraza-romana-centro"
+  | "terrazza-romana-centro"
   | "il-conde-centro"
   | "barrica-de-fuego"
   | "silveri";
 
 export type MarcaId =
-  | "terraza-romana"
+  | "terrazza-romana"
   | "il-giardino"
   | "il-conde"
-  | "il-baco"
+  | "il-bacco"
   | "el-alamo"
-  | "hugos-la-huerta"
+  | "hugos-la-juerta"
   | "la-cantina"
   | "cafeteria"
   | "barrica-de-fuego"
@@ -47,8 +47,8 @@ export interface Unidad {
   propiedad: "propia" | "operada";
   mesas: number;
   /**
-   * Tiene OpenTable contratado. Solo Terraza Romana, Il Giardino, El Álamo y
-   * La Cantina (dicho por Il Mercato). Por confirmar: la Terraza Romana del centro.
+   * Tiene OpenTable contratado. Solo Terrazza Romana, Il Giardino, El Álamo y
+   * La Cantina (dicho por Il Mercato). Por confirmar: la Terrazza Romana del centro.
    * Las demás registran a sus clientes en la plataforma (call center y QR de mesa).
    */
   openTable: boolean;
@@ -68,9 +68,9 @@ export const SEDES: Sede[] = [
 ];
 
 export const MARCAS: Record<MarcaId, Marca> = {
-  "terraza-romana": {
-    id: "terraza-romana",
-    nombre: "Terraza Romana",
+  "terrazza-romana": {
+    id: "terrazza-romana",
+    nombre: "Terrazza Romana",
     tipo: "restaurante",
     color: "#3a63d8",
   },
@@ -86,9 +86,9 @@ export const MARCAS: Record<MarcaId, Marca> = {
     tipo: "restaurante",
     color: "#b5475c",
   },
-  "il-baco": {
-    id: "il-baco",
-    nombre: "Il Baco",
+  "il-bacco": {
+    id: "il-bacco",
+    nombre: "Il Bacco",
     tipo: "restaurante",
     color: "#8a5bd0",
   },
@@ -98,9 +98,9 @@ export const MARCAS: Record<MarcaId, Marca> = {
     tipo: "restaurante",
     color: "#93a23a",
   },
-  "hugos-la-huerta": {
-    id: "hugos-la-huerta",
-    nombre: "Hugo's La Huerta",
+  "hugos-la-juerta": {
+    id: "hugos-la-juerta",
+    nombre: "Hugos La Juerta",
     tipo: "restaurante",
     color: "#e57f35",
   },
@@ -112,7 +112,7 @@ export const MARCAS: Record<MarcaId, Marca> = {
   },
   cafeteria: {
     id: "cafeteria",
-    nombre: "Cafetería",
+    nombre: "Cafetería & Panadería",
     tipo: "cafetería",
     color: "#a97b50",
   },
@@ -132,8 +132,8 @@ export const MARCAS: Record<MarcaId, Marca> = {
 
 export const UNIDADES: Unidad[] = [
   {
-    id: "terraza-romana",
-    marca: "terraza-romana",
+    id: "terrazza-romana",
+    marca: "terrazza-romana",
     sede: "principal",
     propiedad: "propia",
     openTable: true,
@@ -156,8 +156,8 @@ export const UNIDADES: Unidad[] = [
     mesas: 30,
   },
   {
-    id: "il-baco",
-    marca: "il-baco",
+    id: "il-bacco",
+    marca: "il-bacco",
     sede: "principal",
     propiedad: "propia",
     openTable: false,
@@ -172,8 +172,8 @@ export const UNIDADES: Unidad[] = [
     mesas: 26,
   },
   {
-    id: "hugos-la-huerta",
-    marca: "hugos-la-huerta",
+    id: "hugos-la-juerta",
+    marca: "hugos-la-juerta",
     sede: "principal",
     propiedad: "propia",
     openTable: false,
@@ -196,8 +196,8 @@ export const UNIDADES: Unidad[] = [
     mesas: 14,
   },
   {
-    id: "terraza-romana-centro",
-    marca: "terraza-romana",
+    id: "terrazza-romana-centro",
+    marca: "terrazza-romana",
     sede: "centro",
     propiedad: "propia",
     openTable: false,
@@ -237,7 +237,7 @@ export function marcaDe(id: UnidadId) {
   return MARCAS[UNIDAD[id].marca];
 }
 
-/** "Terraza Romana" o "Terraza Romana · Centro" cuando la marca tiene dos sucursales. */
+/** "Terrazza Romana" o "Terrazza Romana · Centro" cuando la marca tiene dos sucursales. */
 export function nombreUnidad(id: UnidadId, conSede = true) {
   const u = UNIDAD[id];
   const marca = MARCAS[u.marca];

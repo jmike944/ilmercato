@@ -80,7 +80,7 @@ export function HoyVista() {
   );
   const unidad: UnidadId =
     estado.unidad === "silveri"
-      ? (restaurantes[0]?.id ?? "terraza-romana")
+      ? (restaurantes[0]?.id ?? "terrazza-romana")
       : estado.unidad;
   // Abre con todos los restaurantes; tocando el título se elige uno.
   const lugar: Lugar = verTodos ? "todos" : unidad;

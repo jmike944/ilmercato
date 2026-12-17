@@ -74,11 +74,14 @@ export interface Diapositiva {
 export function Portada({
   etiqueta,
   diapositivas,
+  compacta = false,
   className,
 }: {
   /** Qué reúne, para lectores de pantalla: «A quién atender primero» */
   etiqueta: string;
   diapositivas: Diapositiva[];
+  /** Una franja delgada en vez del bloque alto de Clientes de hoy */
+  compacta?: boolean;
   className?: string;
 }) {
   const carril = useRef<HTMLDivElement>(null);
@@ -105,7 +108,11 @@ export function Portada({
     <FondoPortada
       aria-roledescription={total > 1 ? "carrusel" : undefined}
       aria-label={etiqueta}
-      className={cn("flex min-h-[248px]", className)}
+      className={cn(
+        "flex",
+        compacta ? "rounded-[22px]" : "min-h-[248px]",
+        className,
+      )}
     >
       <div
         ref={carril}
@@ -122,33 +129,59 @@ export function Portada({
             key={d.id}
             aria-roledescription={total > 1 ? "diapositiva" : undefined}
             aria-label={total > 1 ? `${i + 1} de ${total}` : undefined}
-            className="flex w-full shrink-0 snap-start flex-col p-5 sm:p-6"
+            className={cn(
+              "flex w-full shrink-0 snap-start flex-col",
+              compacta
+                ? "gap-3 px-5 py-4 md:flex-row md:items-end md:justify-between md:gap-6"
+                : "p-5 sm:p-6",
+            )}
           >
-            <span className="inline-flex h-8 w-fit items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 text-[13px] backdrop-blur-sm">
-              <d.icono className="size-3.5" aria-hidden />
-              {d.etiqueta}
-            </span>
-            <h2 className="display mt-4 max-w-[24ch] text-[27px] leading-[1.1] text-balance">
-              {d.href ? (
-                <Link
-                  href={d.href}
-                  className="outline-none hover:underline focus-visible:underline"
-                >
-                  {d.titulo}
-                </Link>
-              ) : (
-                d.titulo
+            <div className={cn(compacta && "min-w-0")}>
+              <span
+                className={cn(
+                  "inline-flex w-fit items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 backdrop-blur-sm",
+                  compacta ? "h-7 text-[12.5px]" : "h-8 text-[13px]",
+                )}
+              >
+                <d.icono className="size-3.5" aria-hidden />
+                {d.etiqueta}
+              </span>
+              <h2
+                className={cn(
+                  "display max-w-[24ch] text-balance",
+                  compacta
+                    ? "mt-2.5 text-[21px] leading-tight"
+                    : "mt-4 text-[27px] leading-[1.1]",
+                )}
+              >
+                {d.href ? (
+                  <Link
+                    href={d.href}
+                    className="outline-none hover:underline focus-visible:underline"
+                  >
+                    {d.titulo}
+                  </Link>
+                ) : (
+                  d.titulo
+                )}
+              </h2>
+              {d.meta && (
+                <p className="num mt-1 text-[13px] text-white/70">{d.meta}</p>
               )}
-            </h2>
-            {d.meta && (
-              <p className="num mt-1 text-[13px] text-white/70">{d.meta}</p>
-            )}
-            {d.texto && (
-              <p className="mt-2.5 line-clamp-3 max-w-[46ch] text-[14px] leading-snug text-white/90">
-                {d.texto}
-              </p>
-            )}
-            <div className="mt-auto pt-5">
+              {d.texto && (
+                <p
+                  className={cn(
+                    "max-w-[46ch] leading-snug text-white/90",
+                    compacta
+                      ? "mt-1 line-clamp-2 text-[13.5px]"
+                      : "mt-2.5 line-clamp-3 text-[14px]",
+                  )}
+                >
+                  {d.texto}
+                </p>
+              )}
+            </div>
+            <div className={cn(compacta ? "shrink-0" : "mt-auto pt-5")}>
               {d.hecho ? (
                 <span className="inline-flex h-10 items-center gap-1.5 text-[14px] text-white/85">
                   <Check className="size-4" aria-hidden />
@@ -162,7 +195,12 @@ export function Portada({
         ))}
       </div>
       {total > 1 && (
-        <div className="num absolute top-5 right-5 flex items-center gap-1 text-[13px] text-white/75 sm:top-6 sm:right-6">
+        <div
+          className={cn(
+            "num absolute flex items-center gap-1 text-[13px] text-white/75",
+            compacta ? "top-3.5 right-4" : "top-5 right-5 sm:top-6 sm:right-6",
+          )}
+        >
           <BotonCarril
             etiqueta="Anterior"
             onClick={() => ir(visible - 1)}

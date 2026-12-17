@@ -47,7 +47,7 @@ const e = (
 export const EQUIPOS: Equipo[] = [
   e(
     "eq-tr-camara",
-    "terraza-romana",
+    "terrazza-romana",
     "Cámara de refrigeración",
     "Cocina",
     "Cámara de 3 × 2 m",
@@ -56,7 +56,7 @@ export const EQUIPOS: Equipo[] = [
   ),
   e(
     "eq-tr-horno",
-    "terraza-romana",
+    "terrazza-romana",
     "Horno de leña",
     "Cocina",
     "Horno de bóveda",
@@ -65,7 +65,7 @@ export const EQUIPOS: Equipo[] = [
   ),
   e(
     "eq-tr-campana",
-    "terraza-romana",
+    "terrazza-romana",
     "Campana de extracción",
     "Cocina",
     "Campana de 4 m",
@@ -74,7 +74,7 @@ export const EQUIPOS: Equipo[] = [
   ),
   e(
     "eq-tr-lavaloza",
-    "terraza-romana",
+    "terrazza-romana",
     "Lavaloza",
     "Cocina",
     "Lavaloza de capota",
@@ -83,7 +83,7 @@ export const EQUIPOS: Equipo[] = [
   ),
   e(
     "eq-tr-aire",
-    "terraza-romana",
+    "terrazza-romana",
     "Aire acondicionado del comedor",
     "Comedor",
     "Equipo de 5 toneladas",
@@ -155,7 +155,7 @@ export const EQUIPOS: Equipo[] = [
   ),
   e(
     "eq-ba-horno",
-    "il-baco",
+    "il-bacco",
     "Horno de convección",
     "Cocina",
     "Horno de 10 charolas",
@@ -222,12 +222,12 @@ const FALLAS: Record<string, [string, number, number][]> = {
 };
 
 const LOCAL: [UnidadId, string, string, number, number][] = [
-  ["terraza-romana", "Baños", "Fuga en el WC del baño de hombres", 600, 1400],
+  ["terrazza-romana", "Baños", "Fuga en el WC del baño de hombres", 600, 1400],
   ["il-giardino", "Terraza", "Lámpara de la terraza fundida", 400, 900],
   ["il-conde", "Comedor", "Puerta de la entrada no cierra bien", 500, 1200],
   ["la-cantina", "Barra", "Tarja de la barra tapada", 450, 1100],
   ["el-alamo", "Baños", "Secador de manos no sirve", 700, 1500],
-  ["hugos-la-huerta", "Comedor", "Sillas flojas en el comedor", 800, 2200],
+  ["hugos-la-juerta", "Comedor", "Sillas flojas en el comedor", 800, 2200],
   [
     "cafeteria",
     "Instalaciones",
@@ -238,13 +238,13 @@ const LOCAL: [UnidadId, string, string, number, number][] = [
 ];
 
 const GERENTES: Partial<Record<UnidadId, string>> = {
-  "terraza-romana": "Paty Cárdenas, gerente",
+  "terrazza-romana": "Paty Cárdenas, gerente",
   "il-giardino": "Luis Fuentes, gerente",
   "il-conde": "Ana Ríos, gerente",
   "la-cantina": "Jorge Saucedo, gerente",
-  "il-baco": "Carla Narro, gerente",
+  "il-bacco": "Carla Narro, gerente",
   "el-alamo": "Miguel Rosales, gerente",
-  "hugos-la-huerta": "Elena Castro, gerente",
+  "hugos-la-juerta": "Elena Castro, gerente",
   cafeteria: "Sara Guerra, encargada",
   silveri: "Lucía Herrera, coordinadora",
 };
@@ -256,7 +256,7 @@ function cerradas(): OrdenTrabajo[] {
   const lista: OrdenTrabajo[] = [];
   const ids = Object.keys(FALLAS).filter((id) => id !== "eq-tr-camara");
   let n = 340;
-  // La cámara de Terraza Romana falla seguido: así se ve un equipo que conviene reemplazar.
+  // La cámara de Terrazza Romana falla seguido: así se ve un equipo que conviene reemplazar.
   const camara: [number, number, number][] = [
     [f(4, 22), 0, 11_800],
     [f(6, 9), 1, 10_400],
@@ -269,7 +269,7 @@ function cerradas(): OrdenTrabajo[] {
       orden(
         n++,
         "eq-tr-camara",
-        "terraza-romana",
+        "terrazza-romana",
         "Cocina",
         FALLAS["eq-tr-camara"][falla][0],
         fecha,
@@ -400,7 +400,7 @@ function abiertas(): OrdenTrabajo[] {
     abierta({
       id: "ot-412",
       folio: "OT-0412",
-      unidad: "terraza-romana",
+      unidad: "terrazza-romana",
       equipoId: "eq-tr-camara",
       area: "Cocina",
       titulo: "La cámara no baja de 8 °C",
@@ -483,7 +483,7 @@ function abiertas(): OrdenTrabajo[] {
     abierta({
       id: "ot-415",
       folio: "OT-0415",
-      unidad: "terraza-romana",
+      unidad: "terrazza-romana",
       equipoId: "eq-tr-campana",
       area: "Cocina",
       titulo: "La campana hace ruido fuerte",
@@ -528,7 +528,7 @@ function abiertas(): OrdenTrabajo[] {
     abierta({
       id: "ot-411",
       folio: "OT-0411",
-      unidad: "il-baco",
+      unidad: "il-bacco",
       equipoId: "eq-ba-horno",
       area: "Cocina",
       titulo: "El horno de convección no calienta parejo",
@@ -564,7 +564,7 @@ function abiertas(): OrdenTrabajo[] {
     abierta({
       id: "ot-416",
       folio: "OT-0416",
-      unidad: "terraza-romana",
+      unidad: "terrazza-romana",
       equipoId: null,
       area: "Terraza",
       titulo: "Tres sillas flojas en la terraza",
@@ -597,7 +597,7 @@ function preventivos(): Preventivo[] {
   return [
     p(
       "pv-1",
-      "terraza-romana",
+      "terrazza-romana",
       "eq-tr-campana",
       "Limpieza profunda de la campana y ductos",
       90,
@@ -606,7 +606,7 @@ function preventivos(): Preventivo[] {
     ),
     p(
       "pv-2",
-      "terraza-romana",
+      "terrazza-romana",
       "eq-tr-camara",
       "Servicio a la cámara de refrigeración",
       90,
@@ -615,7 +615,7 @@ function preventivos(): Preventivo[] {
     ),
     p(
       "pv-3",
-      "terraza-romana",
+      "terrazza-romana",
       null,
       "Fumigación",
       30,
@@ -624,7 +624,7 @@ function preventivos(): Preventivo[] {
     ),
     p(
       "pv-4",
-      "terraza-romana",
+      "terrazza-romana",
       null,
       "Limpieza de la trampa de grasa",
       30,
@@ -669,7 +669,7 @@ function preventivos(): Preventivo[] {
     ),
     p(
       "pv-9",
-      "il-baco",
+      "il-bacco",
       null,
       "Revisión de instalación de gas",
       180,

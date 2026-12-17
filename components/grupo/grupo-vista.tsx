@@ -15,7 +15,14 @@ import {
   type ResumenUnidad,
 } from "@/lib/resumen-grupo";
 import { comoVa, nivelUso } from "@/lib/selectores";
-import { AHORA, diaLargo, dineroCorto, numero, pct, plural } from "@/lib/formato";
+import {
+  AHORA,
+  diaLargo,
+  dineroCorto,
+  numero,
+  pct,
+  plural,
+} from "@/lib/formato";
 import {
   Avance,
   NombreUnidad,
@@ -77,6 +84,7 @@ export function GrupoVista() {
       />
 
       <Portada
+        compacta
         etiqueta="Lo primero hoy"
         diapositivas={pendientesDeRol(estado, "direccion").map((p) => {
           const seccion = NAV.find((n) => p.href.startsWith(n.href));
@@ -162,7 +170,11 @@ export function GrupoVista() {
           </p>
           {g.urgentes.length > 0 ? (
             <Pill tono="alerta" punto className="mt-2.5 self-start">
-              {plural(g.urgentes.length, "con algo urgente", "con algo urgente")}
+              {plural(
+                g.urgentes.length,
+                "con algo urgente",
+                "con algo urgente",
+              )}
             </Pill>
           ) : (
             <Pill tono="ok" punto className="mt-2.5 self-start">
@@ -256,7 +268,9 @@ function TarjetaUnidad({ r }: { r: ResumenUnidad }) {
           <span className="display num text-[30px] leading-none">
             {mes ? dineroCorto(mes.actual) : "Sin dato"}
           </span>
-          {mes?.cambio != null && <Cambio valor={mes.cambio} contra="vs. 2025" />}
+          {mes?.cambio != null && (
+            <Cambio valor={mes.cambio} contra="vs. 2025" />
+          )}
         </div>
       </div>
 
@@ -338,30 +352,30 @@ function TarjetaUnidad({ r }: { r: ResumenUnidad }) {
       </dl>
 
       <div className="mt-auto pt-4">
-      <p className="flex items-start gap-2 border-t pt-3 text-[12.5px] leading-snug">
-        {aviso ? (
-          <>
-            <span
-              className={cn(
-                "mt-1.5 size-1.5 shrink-0 rounded-full",
-                PUNTO_AVISO[aviso.tono],
-              )}
-              aria-hidden
-            />
-            <span className="min-w-0">
-              {aviso.texto}
-              {r.avisos.length > 1 && (
-                <span className="text-muted-foreground">
-                  {" "}
-                  y {numero(r.avisos.length - 1)} más
-                </span>
-              )}
-            </span>
-          </>
-        ) : (
-          <span className="text-muted-foreground">Nada pendiente</span>
-        )}
-      </p>
+        <p className="flex items-start gap-2 border-t pt-3 text-[12.5px] leading-snug">
+          {aviso ? (
+            <>
+              <span
+                className={cn(
+                  "mt-1.5 size-1.5 shrink-0 rounded-full",
+                  PUNTO_AVISO[aviso.tono],
+                )}
+                aria-hidden
+              />
+              <span className="min-w-0">
+                {aviso.texto}
+                {r.avisos.length > 1 && (
+                  <span className="text-muted-foreground">
+                    {" "}
+                    y {numero(r.avisos.length - 1)} más
+                  </span>
+                )}
+              </span>
+            </>
+          ) : (
+            <span className="text-muted-foreground">Nada pendiente</span>
+          )}
+        </p>
       </div>
     </Link>
   );

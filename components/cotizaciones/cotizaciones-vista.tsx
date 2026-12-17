@@ -2,14 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import {
-  FilePlus2,
-  FileText,
-  HandCoins,
-  MessageCircle,
-  UtensilsCrossed,
-  Wallet,
-} from "lucide-react";
+import { FilePlus2, UtensilsCrossed } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -34,7 +27,6 @@ import {
   numero,
   partes,
   pct,
-  plural,
 } from "@/lib/formato";
 import { diasEnEtapa, totalCotizacion } from "@/lib/selectores";
 import {
@@ -48,14 +40,11 @@ import {
   Avance,
 } from "@/components/kit";
 import { InsigniaTitulo, PageHeader } from "@/components/shell/page-header";
-import { Portada, type Diapositiva } from "@/components/portada";
 import { Button } from "@/components/ui/button";
 import {
   COLOR_ETAPA,
   DondeEvento,
   MenuDonde,
-  diasParaLiquidar,
-  textoDonde,
   cumpleDonde,
   esUrgente,
   filtroDondeDe,
@@ -160,13 +149,6 @@ export function CotizacionesVista({ dondeInicial }: { dondeInicial?: string }) {
           </>
         }
       />
-
-      {vista === "pipeline" && (
-        <Portada
-          etiqueta="Cotizaciones que piden seguimiento"
-          diapositivas={urgentes.slice(0, 3).map((q) => portadaDe(q, estado))}
-        />
-      )}
 
       <Panel>
         <PanelHeader
@@ -284,55 +266,6 @@ export function CotizacionesVista({ dondeInicial }: { dondeInicial?: string }) {
       )}
     </div>
   );
-}
-
-/** Qué pide cada cotización atorada, según la etapa en que se quedó. */
-function portadaDe(
-  q: Cotizacion,
-  estado: { clientes: { id: string; nombre: string }[] },
-): Diapositiva {
-  const c = estado.clientes.find((x) => x.id === q.clienteId);
-  const n = diasEnEtapa(q);
-  const hace = n === 0 ? "hoy" : `hace ${plural(n, "día", "días")}`;
-  const porEtapa: Partial<
-    Record<Etapa, Pick<Diapositiva, "icono" | "etiqueta" | "texto">>
-  > = {
-    solicitada: {
-      icono: FileText,
-      etiqueta: "Falta mandarla",
-      texto: `La pidió ${hace} y todavía no se le manda la cotización.`,
-    },
-    enviada: {
-      icono: MessageCircle,
-      etiqueta: "Sin respuesta",
-      texto: `Se le mandó ${hace} y no ha contestado. Escríbele hoy para no perderla.`,
-    },
-    aprobada: {
-      icono: HandCoins,
-      etiqueta: "Falta el anticipo",
-      texto: `La aprobó ${hace}; falta el anticipo para apartar la fecha.`,
-    },
-    anticipo: {
-      icono: Wallet,
-      etiqueta: "Falta liquidar",
-      texto:
-        diasParaLiquidar(q) > 0
-          ? `El saldo vence en ${plural(diasParaLiquidar(q), "día", "días")}.`
-          : "El saldo ya venció.",
-    },
-  };
-  const e = porEtapa[q.etapa] ?? {
-    icono: FileText,
-    etiqueta: nombreEtapa(q.etapa),
-  };
-  return {
-    id: q.id,
-    ...e,
-    titulo: q.titulo,
-    href: `/cotizaciones/${q.id}`,
-    meta: `${c ? `${c.nombre}, ` : ""}${textoDonde(q)}, ${fechaCorta(q.fechaEvento)}, ${q.invitados} invitados`,
-    accion: { texto: "Abrir cotización", href: `/cotizaciones/${q.id}` },
-  };
 }
 
 function Tarjeta({ q }: { q: Cotizacion }) {

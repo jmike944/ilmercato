@@ -43,6 +43,7 @@ import {
   Pildoras,
   Pill,
   PuntoUnidad,
+  Recomendacion,
   Tile,
   Vacio,
 } from "@/components/kit";
@@ -60,7 +61,6 @@ import {
 import { CANAL, ICONO_TIPO, PillEstado, TEXTO_TIPO } from "./comun";
 import { EtiquetasEnLinea } from "./etiquetas";
 import { ContactoBreve, DatosCompletos } from "./datos-cliente";
-import { BotonPortada, FondoPortada } from "@/components/portada";
 
 type Vista = "resumen" | "historial" | "datos";
 
@@ -224,19 +224,17 @@ export function PerfilVista({ id }: { id: string }) {
         </div>
 
         <div className="flex flex-col gap-4">
-          {/* Lo que hay que hacer con este cliente: la portada de su perfil. */}
-          <FondoPortada aria-labelledby="siguiente-paso" className="p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2
-                id="siguiente-paso"
-                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 text-[13px] backdrop-blur-sm"
-              >
-                <Sparkles className="size-3.5" aria-hidden />
-                Siguiente paso
-              </h2>
-              {sugerencia.pill}
-            </div>
-            <p className="mt-4 max-w-[46ch] text-[15px] leading-snug text-white/90 [&_*]:text-white">
+          <Panel>
+            <PanelHeader
+              title={
+                <span className="flex items-center gap-2">
+                  <Sparkles className="size-4 text-talavera-ink" aria-hidden />
+                  Siguiente paso
+                </span>
+              }
+              right={sugerencia.pill}
+            />
+            <p className="mt-3 text-[14px] leading-relaxed text-muted-foreground">
               {sugerencia.texto}
             </p>
             {sugerencia.pruebas.length > 0 && (
@@ -244,42 +242,41 @@ export function PerfilVista({ id }: { id: string }) {
                 {sugerencia.pruebas.map((p, k) => (
                   <li
                     key={k}
-                    className="flex items-center gap-3 rounded-xl bg-white/10 px-3 py-2.5 text-[13px] leading-snug text-white/90 backdrop-blur-sm [&_*]:text-white"
+                    className="flex items-center gap-3 rounded-xl border bg-tile px-3 py-2.5 text-[13px] leading-snug"
                   >
-                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white/15 [&_svg]:size-3.5">
-                      {p.icono}
-                    </span>
+                    <IconoCaja>{p.icono}</IconoCaja>
                     {p.texto}
                   </li>
                 ))}
               </ul>
             )}
             {sugerencia.recomendacion && (
-              <p className="mt-4 flex gap-2 rounded-xl border border-white/20 p-3 text-[13px] leading-snug text-white/90 [&_*]:text-white">
-                <Sparkles className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+              <Recomendacion className="mt-4" icono={<Sparkles />}>
                 {sugerencia.recomendacion}
-              </p>
+              </Recomendacion>
             )}
-            {(sugerencia.enlace || sugerencia.mensaje) && (
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-                {sugerencia.mensaje && (
-                  <BotonPortada
-                    texto="Preparar mensaje"
-                    icono={Send}
-                    onClick={() => setMensaje(sugerencia.mensaje!)}
-                  />
-                )}
-                {sugerencia.enlace && (
-                  <Link
-                    href={sugerencia.enlace.href}
-                    className="text-[13px] text-white/85 underline underline-offset-2 outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-white/60"
-                  >
-                    {sugerencia.enlace.texto}
-                  </Link>
-                )}
-              </div>
-            )}
-          </FondoPortada>
+            <div className="mt-4 flex items-center justify-between gap-2">
+              {sugerencia.enlace ? (
+                <Link
+                  href={sugerencia.enlace.href}
+                  className="text-[13px] text-talavera-ink hover:underline"
+                >
+                  {sugerencia.enlace.texto}
+                </Link>
+              ) : (
+                <span />
+              )}
+              {sugerencia.mensaje && (
+                <Button
+                  variant="talavera"
+                  onClick={() => setMensaje(sugerencia.mensaje!)}
+                >
+                  <Send />
+                  Preparar mensaje
+                </Button>
+              )}
+            </div>
+          </Panel>
 
           {vista !== "datos" && (
             <ContactoBreve r={r} onVerTodo={() => setVista("datos")} />
@@ -602,7 +599,7 @@ function sugerir(
       ].filter(Boolean) as Sugerencia["pruebas"],
       recomendacion: pasada
         ? `Ofrecerle la misma mesa en ${nombreUnidad(pasada.unidad)} con una semana de anticipación.`
-        : `Invitarle a celebrar en ${nombreUnidad(r.favorita ?? "terraza-romana")}.`,
+        : `Invitarle a celebrar en ${nombreUnidad(r.favorita ?? "terrazza-romana")}.`,
       mensaje: llenarPlantilla(seg.plantilla, r),
       segmento: "aniversario",
       enlace: {

@@ -46,7 +46,7 @@ import type {
   TipoEvento,
 } from "./tipos";
 
-export const VERSION_DATOS = 28;
+export const VERSION_DATOS = 30;
 
 function aleatorio(semilla: number) {
   let a = semilla;
@@ -137,29 +137,29 @@ const APELLIDOS = [
 ];
 
 const PESO_UNIDAD: [UnidadId, number][] = [
-  ["terraza-romana", 22],
+  ["terrazza-romana", 22],
   ["il-giardino", 10],
   ["il-conde", 11],
-  ["il-baco", 7],
+  ["il-bacco", 7],
   ["el-alamo", 8],
-  ["hugos-la-huerta", 8],
+  ["hugos-la-juerta", 8],
   ["la-cantina", 9],
   ["cafeteria", 6],
-  ["terraza-romana-centro", 8],
+  ["terrazza-romana-centro", 8],
   ["il-conde-centro", 6],
   ["barrica-de-fuego", 5],
 ];
 
 export const TICKET_PERSONA: Record<UnidadId, number> = {
-  "terraza-romana": 690,
+  "terrazza-romana": 690,
   "il-giardino": 540,
   "il-conde": 610,
-  "il-baco": 720,
+  "il-bacco": 720,
   "el-alamo": 480,
-  "hugos-la-huerta": 450,
+  "hugos-la-juerta": 450,
   "la-cantina": 380,
   cafeteria: 190,
-  "terraza-romana-centro": 620,
+  "terrazza-romana-centro": 620,
   "il-conde-centro": 560,
   "barrica-de-fuego": 820,
   silveri: 0,
@@ -276,7 +276,7 @@ function clientesDestacados(): {
         whatsapp: true,
         correo: false,
         fecha: f(11, 17, 13, 44),
-        lugar: "Recepción de Terraza Romana",
+        lugar: "Recepción de Terrazza Romana",
       },
     },
     {
@@ -347,7 +347,7 @@ function clientesDestacados(): {
       clienteId: "c-mariana",
       fecha: f(11, 22, 21, 0, 2025),
       tipo: "reserva",
-      unidad: "terraza-romana",
+      unidad: "terrazza-romana",
       canal: "opentable",
       personas: 2,
       ocasion: "aniversario",
@@ -380,7 +380,7 @@ function clientesDestacados(): {
       clienteId: "c-mariana",
       fecha: f(4, 10, 14, 0),
       tipo: "reserva",
-      unidad: "terraza-romana",
+      unidad: "terrazza-romana",
       canal: "opentable",
       personas: 6,
       ocasion: "familia",
@@ -400,7 +400,7 @@ function clientesDestacados(): {
       clienteId: "c-mariana",
       fecha: f(8, 6, 14, 30),
       tipo: "reserva",
-      unidad: "hugos-la-huerta",
+      unidad: "hugos-la-juerta",
       canal: "opentable",
       personas: 4,
       monto: 2480,
@@ -454,7 +454,7 @@ function clientesDestacados(): {
         clienteId: "c-rodrigo",
         fecha,
         tipo: k % 3 === 0 ? "reserva" : "sin-reserva",
-        unidad: k === 6 ? "terraza-romana" : "la-cantina",
+        unidad: k === 6 ? "terrazza-romana" : "la-cantina",
         canal: k % 3 === 0 ? "opentable" : "espera",
         personas: 2 + (k % 3),
         monto: 900 + ((k * 137) % 600),
@@ -464,7 +464,7 @@ function clientesDestacados(): {
       clienteId: "c-rodrigo",
       fecha: f(11, 18, 20, 0, 2025),
       tipo: "reserva",
-      unidad: "terraza-romana",
+      unidad: "terrazza-romana",
       canal: "opentable",
       personas: 8,
       ocasion: "cumpleanos",
@@ -507,7 +507,7 @@ function clientesDestacados(): {
       clienteId: "c-hector",
       fecha: f(11, 12, 20, 0, 2025),
       tipo: "cotizacion",
-      unidad: "terraza-romana",
+      unidad: "terrazza-romana",
       canal: "silveri",
       detalle: "Posada 2025, 120 personas. Realizada.",
     }),
@@ -515,7 +515,7 @@ function clientesDestacados(): {
       clienteId: "c-hector",
       fecha: f(9, 28, 10, 0),
       tipo: "cotizacion",
-      unidad: "terraza-romana",
+      unidad: "terrazza-romana",
       canal: "silveri",
       detalle: "Posada 2026, 140 personas.",
       cotizacionId: "q-121",
@@ -524,7 +524,7 @@ function clientesDestacados(): {
       clienteId: "c-hector",
       fecha: f(5, 20, 14, 30),
       tipo: "reserva",
-      unidad: "terraza-romana",
+      unidad: "terrazza-romana",
       canal: "opentable",
       personas: 6,
       ocasion: "negocios",
@@ -565,7 +565,7 @@ function clientesDestacados(): {
       clienteId: "c-anapaula",
       fecha: f(5, 8, 14, 0),
       tipo: "reserva",
-      unidad: "terraza-romana",
+      unidad: "terrazza-romana",
       canal: "opentable",
       personas: 2,
       monto: 1640,
@@ -592,7 +592,7 @@ function clientesDestacados(): {
       clienteId: "c-regina",
       fecha: f(0, 9, 21, 0, 2026),
       tipo: "reserva",
-      unidad: "il-baco",
+      unidad: "il-bacco",
       canal: "opentable",
       personas: 2,
       ocasion: "aniversario",
@@ -602,7 +602,7 @@ function clientesDestacados(): {
       clienteId: "c-regina",
       fecha: f(1, 14, 20, 0),
       tipo: "reserva",
-      unidad: "terraza-romana",
+      unidad: "terrazza-romana",
       canal: "opentable",
       personas: 2,
       monto: 2760,
@@ -862,8 +862,8 @@ function cotizacionesDestacadas(cl: (k: number) => string): Cotizacion[] {
       clienteId: "c-hector",
       tipo: "posada",
       titulo: "Posada de fin de año de la planta",
-      unidad: "terraza-romana",
-      lugar: "Terraza Romana",
+      unidad: "terrazza-romana",
+      lugar: "Terrazza Romana",
       fechaEvento: f(11, 18, 20, 0),
       invitados: 140,
       paquete: "Clásico, tres tiempos",
@@ -1215,8 +1215,8 @@ function cotizacionesDestacadas(cl: (k: number) => string): Cotizacion[] {
       clienteId: cl(233),
       tipo: "posada",
       titulo: "Posada de una notaría",
-      unidad: "terraza-romana",
-      lugar: "Terraza Romana",
+      unidad: "terrazza-romana",
+      lugar: "Terrazza Romana",
       fechaEvento: f(11, 18, 21, 0),
       invitados: 45,
       paquete: "Clásico, tres tiempos",
@@ -1229,7 +1229,7 @@ function cotizacionesDestacadas(cl: (k: number) => string): Cotizacion[] {
         [
           "solicitada",
           f(11, 16, 13, 0),
-          "Llegó por teléfono; quieren Terraza Romana el 18",
+          "Llegó por teléfono; quieren Terrazza Romana el 18",
         ],
       ],
     }),
@@ -1362,8 +1362,8 @@ function cotizacionesDestacadas(cl: (k: number) => string): Cotizacion[] {
       clienteId: cl(66),
       tipo: "despedida",
       titulo: "Despedida de soltera Morales",
-      unidad: "terraza-romana",
-      lugar: "Terraza Romana",
+      unidad: "terrazza-romana",
+      lugar: "Terrazza Romana",
       fechaEvento: f(1, 20, 14, 0, 2027),
       invitados: 28,
       paquete: "Brunch y mesa de antojitos",
@@ -1436,7 +1436,7 @@ function cotizacionesHistoricas(
     posada: "Posada",
   };
   const L = (nombre: string) => LUGARES_TODOS.find((l) => l.nombre === nombre)!;
-  // Dónde se hace cada tipo, con su peso: baby showers y despedidas en Il Giardino y Terraza Romana,
+  // Dónde se hace cada tipo, con su peso: baby showers y despedidas en Il Giardino y Terrazza Romana,
   // rompehielos en Barrica de Fuego, y Silveri lleva el catering a casas, quintas y viñedos.
   const dondeSeHace: Record<TipoEvento, [string, number][]> = {
     boda: [
@@ -1448,12 +1448,12 @@ function cotizacionesHistoricas(
     rompehielos: [["Barrica de Fuego, Parras", 1]],
     "baby-shower": [
       ["Il Giardino", 5],
-      ["Terraza Romana", 4],
+      ["Terrazza Romana", 4],
       ["A domicilio, Silveri", 1],
     ],
     despedida: [
       ["Il Giardino", 4],
-      ["Terraza Romana", 4],
+      ["Terrazza Romana", 4],
       ["La Cantina", 2],
     ],
     bautizo: [
@@ -1473,7 +1473,7 @@ function cotizacionesHistoricas(
     cumpleanos: [
       ["A domicilio, Silveri", 4],
       ["La Cantina", 3],
-      ["Terraza Romana", 3],
+      ["Terrazza Romana", 3],
     ],
     graduacion: [
       ["Jardín Il Mercato", 1],
@@ -1488,7 +1488,7 @@ function cotizacionesHistoricas(
     posada: [
       ["Jardín Il Mercato", 4],
       ["Salón ejecutivo 2", 2],
-      ["Terraza Romana", 2],
+      ["Terrazza Romana", 2],
       ["A domicilio, Silveri", 3],
     ],
   };
@@ -1726,7 +1726,7 @@ function esperaDeHoy(r: () => number, clientes: Cliente[]): EntradaEspera[] {
   const lista: EntradaEspera[] = [
     e({
       id: "w-1",
-      unidad: "terraza-romana",
+      unidad: "terrazza-romana",
       clienteId: "c-rodrigo",
       personas: 4,
       ocasion: "cumpleanos",
@@ -1738,7 +1738,7 @@ function esperaDeHoy(r: () => number, clientes: Cliente[]): EntradaEspera[] {
     }),
     e({
       id: "w-2",
-      unidad: "terraza-romana",
+      unidad: "terrazza-romana",
       clienteId: "c-jorge",
       personas: 6,
       ocasion: "familia",
@@ -1749,7 +1749,7 @@ function esperaDeHoy(r: () => number, clientes: Cliente[]): EntradaEspera[] {
     }),
     e({
       id: "w-3",
-      unidad: "terraza-romana",
+      unidad: "terrazza-romana",
       clienteId: "c-anapaula",
       personas: 2,
       ocasion: "ninguna",
@@ -1759,7 +1759,7 @@ function esperaDeHoy(r: () => number, clientes: Cliente[]): EntradaEspera[] {
     }),
     e({
       id: "w-4",
-      unidad: "terraza-romana",
+      unidad: "terrazza-romana",
       clienteId: "c-luis",
       personas: 3,
       ocasion: "negocios",
@@ -1769,7 +1769,7 @@ function esperaDeHoy(r: () => number, clientes: Cliente[]): EntradaEspera[] {
     }),
     e({
       id: "w-5",
-      unidad: "terraza-romana",
+      unidad: "terrazza-romana",
       clienteId: "c-regina",
       personas: 2,
       ocasion: "ninguna",
@@ -1779,7 +1779,7 @@ function esperaDeHoy(r: () => number, clientes: Cliente[]): EntradaEspera[] {
     }),
     e({
       id: "w-6",
-      unidad: "terraza-romana",
+      unidad: "terrazza-romana",
       clienteId: "c-sofia",
       personas: 2,
       ocasion: "ninguna",
@@ -1790,7 +1790,7 @@ function esperaDeHoy(r: () => number, clientes: Cliente[]): EntradaEspera[] {
     }),
     e({
       id: "w-7",
-      unidad: "terraza-romana",
+      unidad: "terrazza-romana",
       clienteId: "c-41",
       personas: 5,
       ocasion: "familia",
@@ -1801,7 +1801,7 @@ function esperaDeHoy(r: () => number, clientes: Cliente[]): EntradaEspera[] {
     }),
     e({
       id: "w-8",
-      unidad: "terraza-romana",
+      unidad: "terrazza-romana",
       clienteId: "c-58",
       personas: 2,
       ocasion: "ninguna",
@@ -1811,7 +1811,7 @@ function esperaDeHoy(r: () => number, clientes: Cliente[]): EntradaEspera[] {
     }),
   ];
   const otras: UnidadId[] = RESTAURANTES.map((u) => u.id).filter(
-    (u) => u !== "terraza-romana",
+    (u) => u !== "terrazza-romana",
   );
   let n = 100;
   for (const unidad of otras) {
@@ -1859,9 +1859,9 @@ function reservasDeHoy(r: () => number, clientes: Cliente[]): ReservaHoy[] {
   let n = 0;
   for (const u of RESTAURANTES) {
     const cuantas =
-      u.id === "terraza-romana" ? horarios.length : 3 + Math.floor(r() * 6);
+      u.id === "terrazza-romana" ? horarios.length : 3 + Math.floor(r() * 6);
     const usados =
-      u.id === "terraza-romana"
+      u.id === "terrazza-romana"
         ? horarios
         : horarios.filter(() => r() < cuantas / horarios.length);
     usados.forEach(([h, m], j) => {
@@ -1869,7 +1869,7 @@ function reservasDeHoy(r: () => number, clientes: Cliente[]): ReservaHoy[] {
       const ms = HOY(h, m);
       const paso = ms < HOY(14, 5);
       let estado: ReservaHoy["estado"] = paso ? "llego" : "confirmada";
-      if (u.id === "terraza-romana" && j === 1) estado = "no-llego";
+      if (u.id === "terrazza-romana" && j === 1) estado = "no-llego";
       else if (paso && r() < 0.08) estado = "no-llego";
       lista.push({
         id: `r-${++n}`,
@@ -1887,7 +1887,7 @@ function reservasDeHoy(r: () => number, clientes: Cliente[]): ReservaHoy[] {
   // Daniela viene a cenar hoy: buen momento para hablar de su boda.
   lista.push({
     id: "r-dani",
-    unidad: "terraza-romana",
+    unidad: "terrazza-romana",
     clienteId: "c-daniela",
     hora: HOY(20, 30),
     personas: 4,
@@ -1898,7 +1898,7 @@ function reservasDeHoy(r: () => number, clientes: Cliente[]): ReservaHoy[] {
   });
   lista.push({
     id: "r-hector",
-    unidad: "terraza-romana",
+    unidad: "terrazza-romana",
     clienteId: "c-hector",
     hora: HOY(14, 30),
     personas: 3,
@@ -1930,7 +1930,7 @@ function nuevosDeHoy(): {
   ];
   let k = 0;
   for (const u of RESTAURANTES) {
-    const grande = u.id === "terraza-romana";
+    const grande = u.id === "terrazza-romana";
     const cuantasReservas = grande ? 3 : Math.floor(r() * 2);
     const cuantosSinReserva = grande ? 2 : Math.floor(r() * 2);
     for (let j = 0; j < cuantasReservas + cuantosSinReserva; j++) {
@@ -2011,7 +2011,7 @@ function visitasDeAyer(clientes: Cliente[]): {
       : AYER(19 + Math.floor(r() * 3), r() < 0.5 ? 0 : 30);
 
   for (const u of RESTAURANTES) {
-    const grande = u.id === "terraza-romana";
+    const grande = u.id === "terrazza-romana";
     const cuantosNuevos = grande ? 7 : 1 + Math.floor(r() * 3);
     const cuantosRecurrentes = grande ? 16 : 4 + Math.floor(r() * 7);
     const cuantosNoLlegaron = grande ? 2 : r() < 0.4 ? 1 : 0;
@@ -2116,7 +2116,7 @@ function requisiciones(): Requisicion[] {
   return [
     q(
       "PED-0414",
-      "terraza-romana",
+      "terrazza-romana",
       "Luis Ramos, chef",
       f(11, 17, 11, 40),
       [
@@ -2135,7 +2135,7 @@ function requisiciones(): Requisicion[] {
     ),
     q(
       "PED-0412",
-      "il-baco",
+      "il-bacco",
       "Andrés Morales, chef",
       f(11, 17, 9, 30),
       [["Parmigiano reggiano", 8, "kg", 780]],
@@ -2157,7 +2157,7 @@ function requisiciones(): Requisicion[] {
     ),
     q(
       "PED-0409",
-      "terraza-romana-centro",
+      "terrazza-romana-centro",
       "Óscar Guerra, chef",
       f(11, 15, 9, 30),
       [
@@ -2168,20 +2168,20 @@ function requisiciones(): Requisicion[] {
     q("PED-0408", "cafeteria", "Isabel Ramos, encargada", f(11, 14, 8, 30), [
       ["Café de especialidad", 8, "kg", 490],
     ]),
-    q("PED-0407", "terraza-romana", "Luis Ramos, chef", f(11, 16, 12, 0), [
+    q("PED-0407", "terrazza-romana", "Luis Ramos, chef", f(11, 16, 12, 0), [
       ["Vino tinto del Valle de Parras", 36, "botellas", 350],
     ]),
     q("PED-0406", "la-cantina", "Paty Cárdenas, gerente", f(11, 14, 11, 0), [
       ["Tequila reposado", 15, "botellas", 430],
       ["Cerveza artesanal", 10, "cajas", 340],
     ]),
-    q("PED-0405", "il-baco", "Andrés Morales, chef", f(11, 15, 9, 45), [
+    q("PED-0405", "il-bacco", "Andrés Morales, chef", f(11, 15, 9, 45), [
       ["Prosciutto", 6, "kg", 870],
       ["Burrata", 20, "piezas", 110],
     ]),
     q(
       "PED-0404",
-      "hugos-la-huerta",
+      "hugos-la-juerta",
       "Fernanda Ríos, gerente",
       f(11, 15, 9, 0),
       [
@@ -2193,7 +2193,7 @@ function requisiciones(): Requisicion[] {
       ["Cabrito", 3, "piezas", 1900],
       ["Frijol", 40, "kg", 60],
     ]),
-    q("PED-0402", "terraza-romana", "Luis Ramos, chef", f(11, 15, 8, 45), [
+    q("PED-0402", "terrazza-romana", "Luis Ramos, chef", f(11, 15, 8, 45), [
       ["Jitomate", 40, "kg", 38],
       ["Lechuga orgánica", 60, "piezas", 28],
       ["Hierbas finas", 30, "manojos", 100],
@@ -2202,7 +2202,7 @@ function requisiciones(): Requisicion[] {
       ["Arrachera", 30, "kg", 410],
       ["Tortilla de harina", 50, "paquetes", 40],
     ]),
-    q("PED-0400", "il-baco", "Andrés Morales, chef", f(11, 14, 9, 0), [
+    q("PED-0400", "il-bacco", "Andrés Morales, chef", f(11, 14, 9, 0), [
       ["Aceite de trufa", 6, "botellas", 650],
       ["Pasta seca artesanal", 40, "kg", 120],
       ["Aceite de oliva", 16, "litros", 200],
@@ -2211,7 +2211,7 @@ function requisiciones(): Requisicion[] {
       ["Harina 00", 50, "kg", 46],
       ["Mozzarella fresca", 25, "kg", 300],
     ]),
-    q("PED-0398", "terraza-romana", "Luis Ramos, chef", f(11, 14, 8, 30), [
+    q("PED-0398", "terrazza-romana", "Luis Ramos, chef", f(11, 14, 8, 30), [
       ["Rib eye", 24, "kg", 580],
       ["Pollo", 32, "kg", 140],
     ]),
@@ -2226,16 +2226,16 @@ function requisiciones(): Requisicion[] {
 // Semanal o mensual según el restaurante (por confirmar con Il Mercato).
 // "base" es lo surtido en el periodo antes de los pedidos de esta semana.
 const PRESUPUESTOS: Presupuesto[] = [
-  { unidad: "terraza-romana", periodo: "semana", monto: 120_000, base: 56_400 },
+  { unidad: "terrazza-romana", periodo: "semana", monto: 120_000, base: 56_400 },
   { unidad: "il-giardino", periodo: "semana", monto: 62_000, base: 29_880 },
   { unidad: "il-conde", periodo: "semana", monto: 70_000, base: 30_000 },
-  { unidad: "il-baco", periodo: "semana", monto: 48_000, base: 26_500 },
+  { unidad: "il-bacco", periodo: "semana", monto: 48_000, base: 26_500 },
   { unidad: "el-alamo", periodo: "semana", monto: 52_000, base: 22_060 },
-  { unidad: "hugos-la-huerta", periodo: "semana", monto: 50_000, base: 22_000 },
+  { unidad: "hugos-la-juerta", periodo: "semana", monto: 50_000, base: 22_000 },
   { unidad: "la-cantina", periodo: "semana", monto: 38_000, base: 23_590 },
   { unidad: "cafeteria", periodo: "mes", monto: 90_000, base: 46_200 },
   {
-    unidad: "terraza-romana-centro",
+    unidad: "terrazza-romana-centro",
     periodo: "semana",
     monto: 45_000,
     base: 18_820,
@@ -2249,7 +2249,7 @@ const RESPONSABLES: Responsable[] = [
   {
     nombre: "Andrés Morales",
     puesto: "Chef",
-    unidad: "il-baco",
+    unidad: "il-bacco",
     limite: 30_000,
     usado: 8_900,
   },
@@ -2263,7 +2263,7 @@ const RESPONSABLES: Responsable[] = [
   {
     nombre: "Luis Ramos",
     puesto: "Chef",
-    unidad: "terraza-romana",
+    unidad: "terrazza-romana",
     limite: 75_000,
     usado: 21_000,
   },
@@ -2500,21 +2500,21 @@ export function estadoInicial(): DemoState {
     version: VERSION_DATOS,
     rol: "direccion",
     sede: "todas",
-    unidad: "terraza-romana",
+    unidad: "terrazza-romana",
     clientes,
     interacciones,
     espera,
     reservas,
     sinDatos: {
-      "terraza-romana": 3,
+      "terrazza-romana": 3,
       "il-giardino": 2,
       "il-conde": 1,
-      "il-baco": 1,
+      "il-bacco": 1,
       "el-alamo": 2,
-      "hugos-la-huerta": 2,
+      "hugos-la-juerta": 2,
       "la-cantina": 4,
       cafeteria: 5,
-      "terraza-romana-centro": 2,
+      "terrazza-romana-centro": 2,
       "il-conde-centro": 1,
       "barrica-de-fuego": 2,
     },
@@ -2549,7 +2549,7 @@ export function estadoInicial(): DemoState {
 }
 
 // ─── Unidades sin OpenTable ──────────────────────────────────────────────────
-// Solo Terraza Romana, Il Giardino, El Álamo y La Cantina tienen OpenTable. En
+// Solo Terrazza Romana, Il Giardino, El Álamo y La Cantina tienen OpenTable. En
 // las demás, el call center captura la reserva en la plataforma y quien llega
 // sin reservar deja sus datos con el QR de la mesa. No hay lista de espera.
 

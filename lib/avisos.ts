@@ -44,7 +44,7 @@ export const CANALES_INICIALES: CanalAviso[] = ["app", "whatsapp"];
 
 /** Gerentes que no están en la semilla de mantenimiento (sucursal centro y Parras). */
 const OTROS_GERENTES: Partial<Record<UnidadId, string>> = {
-  "terraza-romana-centro": "Iván Treviño, gerente",
+  "terrazza-romana-centro": "Iván Treviño, gerente",
   "il-conde-centro": "Mónica Dávila, gerente",
   "barrica-de-fuego": "Rodrigo Arizpe, gerente",
 };
