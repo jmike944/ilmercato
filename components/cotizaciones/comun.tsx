@@ -31,6 +31,7 @@ import {
 import type { Cotizacion, Etapa } from "@/lib/data/tipos";
 import { AHORA, dias, diasEntre, dinero, fechaCorta } from "@/lib/formato";
 import { controlDe, pagosDe } from "@/lib/eventos";
+import { porElegir, totalesPorOpcion } from "@/lib/cotizaciones";
 import { useRouter } from "next/navigation";
 import { diasEnEtapa } from "@/lib/selectores";
 import { Pill } from "@/components/kit";
@@ -176,10 +177,14 @@ export function AccionesEtapa({
   compacto?: boolean;
 }) {
   const router = useRouter();
-  const { estado, moverCotizacion, perderCotizacion, pagoEvento } = useDemo();
+  const { estado, moverCotizacion, perderCotizacion, pagoEvento, elegirMenu } =
+    useDemo();
   const [perder, setPerder] = useState(false);
   const [liquidar, setLiquidar] = useState(false);
   const [motivo, setMotivo] = useState(MOTIVOS_PERDIDA[0]);
+  // Con varias opciones de menú, al aprobar se marca cuál eligió el cliente.
+  const [elegir, setElegir] = useState(false);
+  const [opcion, setOpcion] = useState(0);
   const sig = siguienteEtapa(q.etapa);
   // Liquidada y realizada ya son eventos: se cierran desde Eventos.
   if (
@@ -190,6 +195,20 @@ export function AccionesEtapa({
     return null;
   const aviso = sig ? ETAPAS.find((e) => e.id === sig)!.aviso : "";
   const pagos = pagosDe(q, controlDe(estado, q));
+  const opciones = sig === "aprobada" && porElegir(q) ? totalesPorOpcion(q) : [];
+  const mover = () => {
+    if (!sig) return;
+    moverCotizacion(q.id);
+    toast.success(`${q.folio} pasó a ${nombreEtapa(sig).toLowerCase()}`, {
+      description:
+        (sig === "anticipo"
+          ? "La fecha queda apartada y ya aparece en Eventos. "
+          : "") +
+        (aviso
+          ? `Se avisó al cliente: «${aviso}». En esta demo no sale ningún mensaje.`
+          : ""),
+    });
+  };
   const confirmarLiquidacion = () => {
     if (pagos.saldo > 0)
       pagoEvento(q.id, pagos.saldo, "Saldo liquidado desde Cotizaciones");
@@ -227,19 +246,10 @@ export function AccionesEtapa({
               variant="talavera"
               size={compacto ? "sm" : "default"}
               onClick={() => {
-                moverCotizacion(q.id);
-                toast.success(
-                  `${q.folio} pasó a ${nombreEtapa(sig).toLowerCase()}`,
-                  {
-                    description:
-                      (sig === "anticipo"
-                        ? "La fecha queda apartada y ya aparece en Eventos. "
-                        : "") +
-                      (aviso
-                        ? `Se avisó al cliente: «${aviso}». En esta demo no sale ningún mensaje.`
-                        : ""),
-                  },
-                );
+                if (opciones.length) {
+                  setOpcion(0);
+                  setElegir(true);
+                } else mover();
               }}
             >
               Mover a {nombreEtapa(sig).toLowerCase()}
@@ -274,6 +284,73 @@ export function AccionesEtapa({
             </DialogClose>
             <Button variant="talavera" onClick={confirmarLiquidacion}>
               Registrar {dinero(pagos.saldo)} y liquidar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={elegir} onOpenChange={setElegir}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>¿Qué opción de menú eligió?</DialogTitle>
+            <DialogDescription>
+              {q.folio} pasa a aprobada y el total queda con la opción que
+              elija.
+            </DialogDescription>
+          </DialogHeader>
+          <div
+            className="flex flex-col gap-2"
+            role="radiogroup"
+            aria-label="Opción elegida"
+          >
+            {opciones.map((o) => (
+              <button
+                key={o.letra}
+                type="button"
+                role="radio"
+                aria-checked={opcion === o.i}
+                onClick={() => setOpcion(o.i)}
+                className={cn(
+                  "flex items-start gap-3 rounded-xl border px-3.5 py-2.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
+                  opcion === o.i
+                    ? "border-talavera bg-talavera-soft"
+                    : "bg-card hover:bg-muted",
+                )}
+              >
+                <span
+                  className={cn(
+                    "mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border",
+                    opcion === o.i && "border-talavera bg-talavera",
+                  )}
+                >
+                  {opcion === o.i && (
+                    <span className="size-1.5 rounded-full bg-white" />
+                  )}
+                </span>
+                <span className="min-w-0 flex-1 text-[14px]">
+                  <span className="flex justify-between gap-3">
+                    Opción {o.letra}
+                    <span className="num">{dinero(o.total)}</span>
+                  </span>
+                  <span className="block text-[12.5px] leading-snug text-muted-foreground">
+                    {o.opcion.nombre}, {dinero(o.precio)} por persona
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline" />}>
+              Cancelar
+            </DialogClose>
+            <Button
+              variant="talavera"
+              onClick={() => {
+                elegirMenu(q.id, opcion);
+                mover();
+                setElegir(false);
+              }}
+            >
+              Aprobar con la opción {opciones[opcion]?.letra}
             </Button>
           </DialogFooter>
         </DialogContent>

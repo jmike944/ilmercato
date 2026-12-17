@@ -9,7 +9,8 @@ export type SeccionClientes =
   | "/clientes"
   | "/clientes/empresas"
   | "/clientes/etiquetas"
-  | "/clientes/resumen";
+  | "/clientes/resumen"
+  | "/clientes/registro";
 
 /** Encabezado común de Clientes: cada sección es su propia página. */
 export function EncabezadoClientes({
@@ -46,6 +47,7 @@ export function EncabezadoClientes({
               cuenta: estado.etiquetas.length,
             },
             { href: "/clientes/resumen", nombre: "Resumen" },
+            { href: "/clientes/registro", nombre: "Registro" },
           ]}
         />
       }

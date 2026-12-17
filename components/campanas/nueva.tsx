@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Mail,
+  Megaphone,
   MessageCircle,
   Save,
   TriangleAlert,
@@ -26,11 +27,14 @@ import {
   type TipoLista,
 } from "@/lib/listas";
 import { ESTADO_META, sirvePara } from "@/lib/plantillas";
-import { Panel, Pildoras } from "@/components/kit";
+import { Panel } from "@/components/kit";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import Cargando from "@/app/(app)/loading";
-import { VistaPrevia } from "./comun";
+import { Paso, VistaPrevia } from "./comun";
+// Anuncios en Facebook e Instagram: tercer canal de Nueva campaña
+import { FormularioAnuncio } from "./anuncio-form";
+import { cuentaPublico, publicoDe } from "@/lib/meta";
 import { CorreoPrevio, WhatsAppPrevio } from "./plantilla-previa";
 
 type Canal = "whatsapp" | "correo";
@@ -48,6 +52,8 @@ interface Props {
   listaInicial?: string;
   borradorId?: string;
   plantillaInicial?: string;
+  /** Abre con el canal «Anuncio en Facebook e Instagram» */
+  anuncioInicial?: boolean;
 }
 
 export function NuevaCampanaVista(props: Props) {
@@ -56,7 +62,12 @@ export function NuevaCampanaVista(props: Props) {
   return listo ? <Formulario {...props} /> : <Cargando />;
 }
 
-function Formulario({ listaInicial, borradorId, plantillaInicial }: Props) {
+function Formulario({
+  listaInicial,
+  borradorId,
+  plantillaInicial,
+  anuncioInicial,
+}: Props) {
   const router = useRouter();
   const { estado, resumenes, guardarBorrador, enviarCampana } = useDemo();
   const borrador = estado.borradores.find((b) => b.id === borradorId);
@@ -87,6 +98,8 @@ function Formulario({ listaInicial, borradorId, plantillaInicial }: Props) {
   const [canal, setCanal] = useState<Canal>(
     borrador?.canal ?? desdePlantilla?.canal ?? "whatsapp",
   );
+  // Anuncio en Facebook e Instagram en lugar de un mensaje; un borrador siempre es mensaje.
+  const [anuncio, setAnuncio] = useState(!borrador && !!anuncioInicial);
   const [plantillaId, setPlantillaId] = useState(desdePlantilla?.id ?? "");
   const plantilla = estado.plantillas.find(
     (x) => x.id === plantillaId && x.canal === canal,
@@ -201,108 +214,142 @@ function Formulario({ listaInicial, borradorId, plantillaInicial }: Props) {
     router.push(`/campanas/${id}`);
   };
 
+  // Lo que se ve en la opción de anuncio, según la cuenta de Meta y la lista
+  const publicoMeta = lista ? publicoDe(estado, lista.id) : undefined;
+  const subAnuncio = !estado.meta.cuenta
+    ? "Conecta Meta primero"
+    : seleccion
+      ? "Solo con una lista completa"
+      : !lista
+        ? "Para una lista o gente nueva"
+        : !publicoMeta
+          ? "Manda la lista a Meta"
+          : !publicoMeta.listo
+            ? "Sincronizando…"
+            : `${cuentaPublico(miembros, publicoMeta.tasa).encontrados} en Meta`;
+  const selectorCanal = (
+    <SelectorCanal
+      valor={anuncio ? "anuncio" : canal}
+      onChange={(c) => {
+        setAnuncio(c === "anuncio");
+        if (c !== "anuncio") cambiarCanal(c);
+      }}
+      whatsapp={porCanal("whatsapp")}
+      correo={porCanal("correo")}
+      subAnuncio={borrador ? null : subAnuncio}
+      anuncioApagado={!!seleccion}
+    />
+  );
+  const paso1 = (
+    <Paso n={1} titulo="A quién le escribes">
+      {seleccion ? (
+        <div className="rounded-xl border bg-tile p-4">
+          <p className="text-[14.5px]">{lista?.nombre}</p>
+          <p className="mt-1 text-[13px] text-muted-foreground">
+            {lista?.regla}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSeleccion(undefined);
+              if (!base) setListaId("");
+            }}
+            className="mt-3 text-[13px] text-talavera-ink hover:underline"
+          >
+            Usar una lista inteligente en su lugar
+          </button>
+        </div>
+      ) : (
+        <>
+          <label className="flex flex-col gap-1.5 text-[13px]">
+            Lista
+            <select
+              value={listaId}
+              onChange={(e) => cambiarLista(e.target.value)}
+              className={cn(campo, "h-11")}
+            >
+              <option value="" disabled>
+                Elige una lista
+              </option>
+              {ORDEN.map((t) => {
+                const deTipo = listas.filter((l) => l.tipo === t);
+                return deTipo.length ? (
+                  <optgroup key={t} label={TIPOS_LISTA[t].nombre}>
+                    {deTipo.map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.nombre}
+                      </option>
+                    ))}
+                  </optgroup>
+                ) : null;
+              })}
+            </select>
+          </label>
+          {lista ? (
+            <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground">
+              <span className="text-foreground">
+                {miembros.length} clientes hoy.
+              </span>{" "}
+              {lista.regla}{" "}
+              <Link
+                href={`/campanas/listas/${lista.id}`}
+                className="text-talavera-ink hover:underline"
+              >
+                Ver quiénes son
+              </Link>
+            </p>
+          ) : (
+            <p className="mt-3 text-[13px] text-muted-foreground">
+              Cada lista se arma sola con los datos de visitas y eventos.{" "}
+              <Link
+                href="/campanas"
+                className="text-talavera-ink hover:underline"
+              >
+                Ver todas las listas
+              </Link>
+            </p>
+          )}
+        </>
+      )}
+    </Paso>
+  );
+
+  const encabezado = (
+    <PageHeader
+      volver={borrador ? "/campanas/borradores" : "/campanas"}
+      migas={[
+        { nombre: "Campañas", href: "/campanas" },
+        borrador
+          ? { nombre: "Borradores", href: "/campanas/borradores" }
+          : { nombre: "Listas", href: "/campanas" },
+        { nombre: borrador ? "Editar borrador" : "Nueva campaña" },
+      ]}
+      titulo={borrador ? "Editar borrador" : "Nueva campaña"}
+    />
+  );
+
+  if (anuncio)
+    return (
+      <div className="flex flex-col gap-5">
+        {encabezado}
+        <FormularioAnuncio
+          paso1={paso1}
+          selectorCanal={selectorCanal}
+          lista={lista}
+          miembros={miembros}
+        />
+      </div>
+    );
+
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader
-        volver={borrador ? "/campanas/borradores" : "/campanas"}
-        migas={[
-          { nombre: "Campañas", href: "/campanas" },
-          borrador
-            ? { nombre: "Borradores", href: "/campanas/borradores" }
-            : { nombre: "Listas", href: "/campanas" },
-          { nombre: borrador ? "Editar borrador" : "Nueva campaña" },
-        ]}
-        titulo={borrador ? "Editar borrador" : "Nueva campaña"}
-      />
+      {encabezado}
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="flex min-w-0 flex-col gap-4">
-          <Paso n={1} titulo="A quién le escribes">
-            {seleccion ? (
-              <div className="rounded-xl border bg-tile p-4">
-                <p className="text-[14.5px]">{lista?.nombre}</p>
-                <p className="mt-1 text-[13px] text-muted-foreground">
-                  {lista?.regla}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSeleccion(undefined);
-                    if (!base) setListaId("");
-                  }}
-                  className="mt-3 text-[13px] text-talavera-ink hover:underline"
-                >
-                  Usar una lista inteligente en su lugar
-                </button>
-              </div>
-            ) : (
-              <>
-                <label className="flex flex-col gap-1.5 text-[13px]">
-                  Lista
-                  <select
-                    value={listaId}
-                    onChange={(e) => cambiarLista(e.target.value)}
-                    className={cn(campo, "h-11")}
-                  >
-                    <option value="" disabled>
-                      Elige una lista
-                    </option>
-                    {ORDEN.map((t) => {
-                      const deTipo = listas.filter((l) => l.tipo === t);
-                      return deTipo.length ? (
-                        <optgroup key={t} label={TIPOS_LISTA[t].nombre}>
-                          {deTipo.map((l) => (
-                            <option key={l.id} value={l.id}>
-                              {l.nombre}
-                            </option>
-                          ))}
-                        </optgroup>
-                      ) : null;
-                    })}
-                  </select>
-                </label>
-                {lista ? (
-                  <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground">
-                    <span className="text-foreground">
-                      {miembros.length} clientes hoy.
-                    </span>{" "}
-                    {lista.regla}{" "}
-                    <Link
-                      href={`/campanas/listas/${lista.id}`}
-                      className="text-talavera-ink hover:underline"
-                    >
-                      Ver quiénes son
-                    </Link>
-                  </p>
-                ) : (
-                  <p className="mt-3 text-[13px] text-muted-foreground">
-                    Cada lista se arma sola con los datos de visitas y eventos.{" "}
-                    <Link
-                      href="/campanas"
-                      className="text-talavera-ink hover:underline"
-                    >
-                      Ver todas las listas
-                    </Link>
-                  </p>
-                )}
-              </>
-            )}
-          </Paso>
-
+          {paso1}
           <Paso n={2} titulo="Por dónde" apagado={!lista}>
-            <Pildoras
-              etiqueta="Canal"
-              valor={canal}
-              onChange={cambiarCanal}
-              opciones={[
-                {
-                  id: "whatsapp",
-                  nombre: "WhatsApp",
-                  cuenta: porCanal("whatsapp"),
-                },
-                { id: "correo", nombre: "Correo", cuenta: porCanal("correo") },
-              ]}
-            />
+            {selectorCanal}
             <p className="mt-3 text-[13px] text-muted-foreground">
               Solo le llega a quien dio permiso por ese canal: {alcance.length}{" "}
               de {miembros.length}.
@@ -551,35 +598,111 @@ function Formulario({ listaInicial, borradorId, plantillaInicial }: Props) {
   );
 }
 
-function Paso({
-  n,
-  titulo,
-  apagado,
-  children,
+/** Por dónde: mensajes a clientes (WhatsApp, correo) o anuncio en Facebook e Instagram. */
+function SelectorCanal({
+  valor,
+  onChange,
+  whatsapp,
+  correo,
+  subAnuncio,
+  anuncioApagado,
 }: {
-  n: number;
-  titulo: string;
-  apagado?: boolean;
-  children: React.ReactNode;
+  valor: Canal | "anuncio";
+  onChange: (c: Canal | "anuncio") => void;
+  whatsapp: number;
+  correo: number;
+  /** null: sin opción de anuncio (al editar un borrador) */
+  subAnuncio: string | null;
+  anuncioApagado: boolean;
 }) {
   return (
-    <Panel
-      className={cn(apagado && "pointer-events-none opacity-50")}
-      aria-disabled={apagado || undefined}
+    <div
+      role="radiogroup"
+      aria-label="Canal"
+      className={cn(
+        "grid gap-4",
+        subAnuncio !== null && "sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]",
+      )}
     >
-      <h2 className="flex items-center gap-2.5 text-[15px]">
-        <span
-          aria-hidden
-          className={cn(
-            "num flex size-6 items-center justify-center rounded-full border text-[12px]",
-            !apagado && "border-talavera bg-talavera text-white",
-          )}
-        >
-          {n}
+      <div>
+        <p className="mb-2 text-[12px] text-muted-foreground">
+          Mensajes a clientes
+        </p>
+        <div className="grid grid-cols-2 gap-2">
+          <OpcionCanal
+            activo={valor === "whatsapp"}
+            onClick={() => onChange("whatsapp")}
+            icono={<MessageCircle />}
+            nombre="WhatsApp"
+            sub={`${whatsapp} aceptan`}
+          />
+          <OpcionCanal
+            activo={valor === "correo"}
+            onClick={() => onChange("correo")}
+            icono={<Mail />}
+            nombre="Correo"
+            sub={`${correo} aceptan`}
+          />
+        </div>
+      </div>
+      {subAnuncio !== null && (
+        <div>
+          <p className="mb-2 text-[12px] text-muted-foreground">Anuncios</p>
+          <OpcionCanal
+            activo={valor === "anuncio"}
+            onClick={() => onChange("anuncio")}
+            icono={<Megaphone />}
+            nombre="Anuncio en Facebook e Instagram"
+            sub={subAnuncio}
+            disabled={anuncioApagado}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function OpcionCanal({
+  activo,
+  onClick,
+  icono,
+  nombre,
+  sub,
+  disabled,
+}: {
+  activo: boolean;
+  onClick: () => void;
+  icono: React.ReactNode;
+  nombre: string;
+  sub: string;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={activo}
+      disabled={disabled}
+      onClick={onClick}
+      className={cn(
+        "flex h-full w-full items-start gap-2.5 rounded-xl border bg-card p-3 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-talavera/30 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4",
+        activo && "border-talavera bg-talavera-soft hover:bg-talavera-soft",
+      )}
+    >
+      <span
+        className={cn(
+          "mt-0.5 text-muted-foreground",
+          activo && "text-talavera-ink",
+        )}
+      >
+        {icono}
+      </span>
+      <span className="min-w-0">
+        <span className="block text-[14px] leading-tight">{nombre}</span>
+        <span className="mt-0.5 block text-[12px] text-muted-foreground">
+          {sub}
         </span>
-        {titulo}
-      </h2>
-      <div className="mt-4">{children}</div>
-    </Panel>
+      </span>
+    </button>
   );
 }

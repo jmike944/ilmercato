@@ -3,11 +3,18 @@ import type { MarcaId, Rol, SedeId, UnidadId } from "./grupo";
 export type Canal =
   | "opentable"
   | "espera"
+  /** Unidades sin OpenTable: el call center captura la reserva en la plataforma */
+  | "llamada"
+  /** Unidades sin OpenTable: el cliente deja sus datos con el QR de la mesa */
+  | "qr"
   | "silveri"
   | "instagram"
   | "facebook"
   | "whatsapp"
   | "correo";
+/** Por dónde le llega un aviso a alguien del equipo */
+export type CanalAviso = "app" | "whatsapp" | "sms" | "correo";
+
 export type Ocasion =
   "aniversario" | "cumpleanos" | "negocios" | "familia" | "ninguna";
 
@@ -162,6 +169,122 @@ export interface Cotizacion {
   notas?: string;
   /** Si el evento es de una empresa (posada, comida de fin de año, junta) */
   empresaId?: string;
+  // ── Cotizaciones: menús, versiones, facturas y WhatsApp (opcional: las semillas viejas no lo traen)
+  /** Opciones de menú (A, B, C) armadas desde el catálogo; con una sola es el menú del evento */
+  menus?: OpcionMenu[];
+  /** Índice de la opción que eligió el cliente; sin elegir, el total usa la primera */
+  menuElegido?: number;
+  /** Platillos fuera del menú */
+  sueltos?: PlatilloSuelto[];
+  /** Todas las versiones; la última es la que ve el cliente. Sin esto, es la versión 1 */
+  versiones?: VersionCotizacion[];
+  /** Anticipo que ya pagó, fijo aunque después cambie el total */
+  anticipoPagado?: number;
+  /** Factura de cada pago: "anticipo" o "pago-<fecha del pago>" */
+  facturas?: Record<string, Factura>;
+  /** Envíos de la cotización por WhatsApp */
+  envios?: EnvioCotizacion[];
+}
+
+// ─── Cotizaciones: catálogo de menús y platillos, versiones, facturas, WhatsApp ─
+
+export type CategoriaPlatillo =
+  "entrada" | "sopa" | "pasta" | "fuerte" | "postre" | "bebida";
+
+export interface Platillo {
+  id: string;
+  nombre: string;
+  categoria: CategoriaPlatillo;
+  descripcion: string;
+  precio: number;
+  /** Por persona se multiplica por los invitados; por pieza, por las que se pidan */
+  cobro: "persona" | "pieza";
+}
+
+/** Un tiempo del menú (entrada, pasta, plato fuerte…) con uno o más platillos */
+export interface TiempoMenu {
+  nombre: string;
+  platilloIds: string[];
+}
+
+export interface MenuCatalogo {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  tiempos: TiempoMenu[];
+  /** Por persona */
+  precio: number;
+}
+
+export interface CatalogoEventos {
+  platillos: Platillo[];
+  menus: MenuCatalogo[];
+}
+
+/** El platillo como quedó en la cotización: si cambia el catálogo, la cotización no cambia */
+export interface PlatilloCotizado {
+  id: string;
+  nombre: string;
+  descripcion?: string;
+  precio: number;
+}
+
+export interface OpcionMenu {
+  menuId: string | null;
+  nombre: string;
+  /** Lo que cuesta por persona aparte de los platillos; precio = base + platillos */
+  base: number;
+  tiempos: { nombre: string; platillos: PlatilloCotizado[] }[];
+}
+
+export interface PlatilloSuelto extends PlatilloCotizado {
+  categoria: CategoriaPlatillo;
+  cobro: "persona" | "pieza";
+  /** Solo cuenta si se cobra por pieza; por persona son los invitados */
+  cantidad: number;
+}
+
+/** Lo que cambia de una versión a otra */
+export type DatosCotizacion = Pick<
+  Cotizacion,
+  | "tipo"
+  | "titulo"
+  | "unidad"
+  | "lugar"
+  | "fechaEvento"
+  | "invitados"
+  | "paquete"
+  | "conceptos"
+  | "anticipoPct"
+  | "menus"
+  | "menuElegido"
+  | "sueltos"
+>;
+
+export interface VersionCotizacion {
+  n: number;
+  fecha: number;
+  /** Qué cambió, en pocas palabras */
+  nota: string;
+  datos: DatosCotizacion;
+}
+
+export interface Factura {
+  folioFiscal: string;
+  fecha: number;
+}
+
+export type EstadoEnvio = "enviado" | "entregado" | "leido";
+
+export interface EnvioCotizacion {
+  id: string;
+  fecha: number;
+  /** negocio: desde el número de WhatsApp del grupo, con el PDF; personal: desde el WhatsApp del vendedor */
+  via: "negocio" | "personal";
+  version: number;
+  mensaje: string;
+  /** Solo los del número del negocio reportan estado */
+  estado?: EstadoEnvio;
 }
 
 /** Cliente empresarial: organiza posadas, comidas de equipo y juntas. */
@@ -411,6 +534,83 @@ export interface CampanaEnviada {
   bajas: number;
 }
 
+// ─── Google Calendar (simulado) ─────────────────────────────────────────────
+// Solo se guarda la conexión. Qué evento está en qué calendario y si aparece
+// como apartado o confirmado sale de la etapa de su cotización (lib/google-calendar.ts).
+
+/** Un calendario por lugar o uno por coordinador */
+export type ModoCalendario = "lugar" | "coordinador";
+
+export interface GoogleCalendar {
+  /** Cuenta de Google del grupo; null si no está conectado */
+  cuenta: string | null;
+  conectadoEn: number | null;
+  modo: ModoCalendario;
+  /** Última vez que se pidió sincronizar todo a mano o se cambió el modo */
+  ultimaSync: number | null;
+  /** Correos que el equipo agregó a mano, por id de calendario */
+  compartir: Record<string, string[]>;
+}
+
+// ─── Meta: anuncios en Facebook e Instagram (Campañas › Meta) ───────────────
+
+/** Cuenta de Meta Business conectada (simulada) */
+export interface CuentaMeta {
+  negocio: string;
+  cuentaAnuncios: string;
+  pagina: string;
+  /** Usuario, con @ */
+  instagram: string;
+  /** Quién crea y opera los anuncios */
+  opera: "grupo" | "agencia";
+  agencia?: string;
+  conectada: number;
+}
+
+/** Una lista inteligente mandada a Meta como público personalizado */
+export interface PublicoMeta {
+  /** Id de la lista */
+  lista: string;
+  /** Parte de las personas que Meta encuentra (0.55 a 0.70) */
+  tasa: number;
+  creado: number;
+  /** false mientras Meta compara los datos */
+  listo: boolean;
+  actualizado: number;
+}
+
+export type ObjetivoAnuncio = "mensajes" | "reservaciones" | "sitio";
+
+export interface AnuncioMeta {
+  id: string;
+  nombre: string;
+  /** Lista usada como público; las que vienen de Ads Manager pueden no tener */
+  lista?: string;
+  /** "lista": se le muestra a la lista; "nuevos": gente nueva, sin la lista */
+  uso: "lista" | "nuevos";
+  /** A quién, en palabras */
+  publico: string;
+  /** Personas en el público al publicar */
+  personas: number;
+  objetivo: ObjetivoAnuncio;
+  presupuestoDiario: number;
+  inicio: number;
+  fin: number;
+  texto: string;
+  titulo: string;
+  /** Id de la foto de ejemplo */
+  imagen: string;
+  publicado: number;
+  /** "plataforma": se publicó desde aquí; "ads-manager": se leyó de la cuenta */
+  origen: "plataforma" | "ads-manager";
+}
+
+export interface EstadoMeta {
+  cuenta: CuentaMeta | null;
+  publicos: PublicoMeta[];
+  anuncios: AnuncioMeta[];
+}
+
 export interface DemoState {
   version: number;
   rol: Rol;
@@ -432,9 +632,22 @@ export interface DemoState {
   /** Catálogo de etiquetas del grupo */
   etiquetas: Etiqueta[];
   campanas: CampanaEnviada[];
+  /** Meta: cuenta conectada, listas mandadas como públicos y anuncios */
+  meta: EstadoMeta;
   openTableCargado: boolean;
   /** Lo que el equipo ya hizo hoy con cada cliente que viene, por id de cliente */
-  acciones: Record<string, { texto: string; en: number }>;
+  acciones: Record<
+    string,
+    {
+      texto: string;
+      en: number;
+      /** A quién del equipo se le avisó y por dónde */
+      para?: string;
+      canales?: CanalAviso[];
+    }
+  >;
+  /** Por dónde le llegan los avisos a cada persona del equipo, por nombre */
+  avisosEquipo: Record<string, CanalAviso[]>;
   /** Seguimientos de ayer ya enviados, por "unidad:grupo" */
   seguimientos: Record<string, { en: number; enviados: number }>;
   /** Control de eventos confirmados, por id de cotización */
@@ -442,4 +655,8 @@ export interface DemoState {
   ordenes: OrdenTrabajo[];
   equipos: Equipo[];
   preventivos: Preventivo[];
+  /** Google Calendar (simulado): conexión y calendarios compartidos */
+  googleCalendar: GoogleCalendar;
+  /** Cotizaciones: menús y platillos que el grupo ofrece en eventos */
+  catalogo: CatalogoEventos;
 }

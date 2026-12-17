@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description:
       "Clientes, cotizaciones y eventos del grupo Il Mercato. Demo con datos ficticios.",
     lang: "es-MX",
-    start_url: "/hoy",
+    start_url: "/",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
@@ -27,6 +27,7 @@ export default function manifest(): MetadataRoute.Manifest {
       },
     ],
     shortcuts: [
+      { name: "Resumen del grupo", url: "/grupo" },
       { name: "Clientes de hoy", url: "/hoy" },
       { name: "Clientes", url: "/clientes" },
       { name: "Cotizaciones", url: "/cotizaciones" },

@@ -229,9 +229,17 @@ export function campanasEnviadas(
       bajas,
     });
     // Quienes usaron la campaña: una visita (o una cotización, en la de Silveri) dentro de los 30 días.
-    const usaron = [...ids]
-      .sort(() => r() - 0.5)
-      .slice(0, Math.max(1, Math.round(ids.length * m.tasa)));
+    // Barajeo Fisher-Yates: un sort con comparador al azar da otro orden en
+    // cada motor de JavaScript y el servidor no coincidiría con el navegador.
+    const barajados = [...ids];
+    for (let i = barajados.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      [barajados[i], barajados[j]] = [barajados[j], barajados[i]];
+    }
+    const usaron = barajados.slice(
+      0,
+      Math.max(1, Math.round(ids.length * m.tasa)),
+    );
     for (const id of usaron) {
       const dia = 2 + Math.floor(r() * 24);
       const fecha = m.enviada + dia * DIA + (r() < 0.5 ? 4 : 10.5) * 3_600_000;

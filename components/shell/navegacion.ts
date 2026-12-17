@@ -4,6 +4,7 @@ import {
   CalendarRange,
   FileText,
   LayoutDashboard,
+  LayoutGrid,
   Megaphone,
   Users,
   Wallet,
@@ -21,6 +22,13 @@ export interface ItemNav {
 }
 
 export const NAV: ItemNav[] = [
+  {
+    href: "/grupo",
+    nombre: "Resumen del grupo",
+    corto: "Grupo",
+    icono: LayoutGrid,
+    roles: ["direccion"],
+  },
   {
     href: "/hoy",
     nombre: "Clientes de hoy",

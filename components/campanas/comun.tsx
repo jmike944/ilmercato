@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { Mail, Plus } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useDemo } from "@/lib/store";
 import { todasLasListas, type Lista, type Miembro } from "@/lib/listas";
-import { PildorasEnlace } from "@/components/kit";
+import { Panel, PildorasEnlace } from "@/components/kit";
 import { InsigniaTitulo, PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 
@@ -13,7 +14,8 @@ export type SeccionCampanas =
   | "/campanas"
   | "/campanas/plantillas"
   | "/campanas/borradores"
-  | "/campanas/enviadas";
+  | "/campanas/enviadas"
+  | "/campanas/meta";
 
 export function EncabezadoCampanas({ actual }: { actual: SeccionCampanas }) {
   const { estado } = useDemo();
@@ -45,8 +47,10 @@ export function EncabezadoCampanas({ actual }: { actual: SeccionCampanas }) {
             {
               href: "/campanas/enviadas",
               nombre: "Enviadas",
-              cuenta: estado.campanas.length,
+              // Mensajes y anuncios de Facebook e Instagram
+              cuenta: estado.campanas.length + estado.meta.anuncios.length,
             },
+            { href: "/campanas/meta", nombre: "Meta" },
           ]}
         />
       }
@@ -137,5 +141,39 @@ export function VistaPrevia({
       {asunto && <p className="mt-1.5 text-[14px]">{asunto}</p>}
       <p className="mt-2 whitespace-pre-line">{texto}</p>
     </div>
+  );
+}
+
+/** Un paso de Nueva campaña, con su número. */
+export function Paso({
+  n,
+  titulo,
+  apagado,
+  children,
+}: {
+  n: number;
+  titulo: string;
+  apagado?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <Panel
+      className={cn(apagado && "pointer-events-none opacity-50")}
+      aria-disabled={apagado || undefined}
+    >
+      <h2 className="flex items-center gap-2.5 text-[15px]">
+        <span
+          aria-hidden
+          className={cn(
+            "num flex size-6 items-center justify-center rounded-full border text-[12px]",
+            !apagado && "border-talavera bg-talavera text-white",
+          )}
+        >
+          {n}
+        </span>
+        {titulo}
+      </h2>
+      <div className="mt-4">{children}</div>
+    </Panel>
   );
 }
